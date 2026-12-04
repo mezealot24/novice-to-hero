@@ -8,7 +8,7 @@ import { tree } from '../src/data/trees/mage'
 const st = (over: Partial<Stats>): Stats => ({ ...PLAYER, ...over })
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`)
 
-test('Mage ลูกไฟระเบิด costs a single digit of Mana', () => {
+test('Mage ศรมนต์ costs a single digit of Mana', () => {
   assert.ok(JOBS.mage.auto.cost >= 1 && JOBS.mage.auto.cost < 10)
   assert.equal(autoCost(JOBS.mage, st({ autoCostCut: 0 })), JOBS.mage.auto.cost)
 })
@@ -54,7 +54,7 @@ test('skill panel shows the new mix and the Mana cost', () => {
   assert.ok(rows.some((r) => r.label.includes('90%') && r.label.includes('10%')))
 })
 
-test('ร่ายไว talent now adds fire power instead of a dead cost cut', () => {
+test('ร่ายไว talent now adds ศรมนต์ power instead of a dead cost cut', () => {
   const nd = tree.talents.find((x) => x.id === 'mg_t1b')!
   for (const r of [1, 2]) {
     const m = nd.mod(r)
@@ -64,12 +64,12 @@ test('ร่ายไว talent now adds fire power instead of a dead cost cut',
   assert.ok(nd.mod(2).s1Pow! > nd.mod(1).s1Pow!)
 })
 
-// ===== core passives: 🕯️ มนต์ถดถอย (debuff) + 🔮 ออร่าเวท (buff) =====
-import { auraAmp, hexWeak, MAGE_PASSIVE } from '../src/data/skill-math'
+// ===== core passives: 🐍 ปราการมานา (Medusa) + 🔮 ออร่าเวท + 🕯️ มนต์ถดถอย (mage_a2) =====
+import { auraAmp, hexWeak, MAGE_PASSIVE, mageS1HexWeak } from '../src/data/skill-math'
 import { TREE } from '../src/data/tree'
 
 test('hex / aura formulas: 0 at Lv 0, grow with level, hex is capped', () => {
-  assert.equal(hexWeak(0), 0); assert.equal(auraAmp(0), 0)
+  assert.equal(hexWeak(0), 0); assert.equal(auraAmp(0), 0); assert.equal(mageS1HexWeak(0), 0)
   assert.equal(hexWeak(-2), 0); assert.equal(auraAmp(-2), 0)
   assert.ok(hexWeak(2) > hexWeak(1) && hexWeak(3) > hexWeak(2))
   assert.ok(auraAmp(2) > auraAmp(1) && auraAmp(3) > auraAmp(2))
@@ -77,20 +77,25 @@ test('hex / aura formulas: 0 at Lv 0, grow with level, hex is capped', () => {
   assert.ok(MAGE_PASSIVE.hex.cap < 1, 'a hexed monster must still hit')
 })
 
-test('both passives live in the core column (tier 0), stretched to 5 levels, full Lv 5 = old Lv 3', () => {
-  for (const [id, key, f] of [['mage_core4', 'mgHex', hexWeak], ['mage_core5', 'mgAura', auraAmp]] as const) {
-    const nd = TREE.find((x) => x.id === id)!
-    assert.ok(nd, `${id} is in the web`)
-    assert.equal(nd.branch, 'mage_core'); assert.equal(nd.tier, 0); assert.equal(nd.max, 5)
-    assert.equal(nd.mod(0)[key] ?? 0, 0)
-    near(nd.mod(5)[key]!, f(3))
-    let prev = 0
-    for (let lv = 1; lv <= 5; lv++) { const v = nd.mod(lv)[key]!; assert.ok(Number.isFinite(v) && v > prev, `${id} Lv ${lv} grows`); prev = v; assert.ok(nd.desc(lv).length > 10) }
-  }
+test('core column mage_core4 (🐍 ปราการมานา) and mage_core5 (🔮 ออร่าเวท) stay tier 0, max 5', () => {
+  const c4 = TREE.find((x) => x.id === 'mage_core4')!
+  assert.ok(c4, 'mage_core4 is in the web')
+  assert.equal(c4.branch, 'mage_core'); assert.equal(c4.tier, 0); assert.equal(c4.max, 5)
+  assert.equal(c4.mod(0).mgBarrierRank ?? 0, 0)
+  assert.equal(c4.mod(5).mgBarrierRank, 5)
+  assert.ok(c4.desc(5).includes('Medusa'))
+
+  const c5 = TREE.find((x) => x.id === 'mage_core5')!
+  assert.ok(c5, 'mage_core5 is in the web')
+  assert.equal(c5.branch, 'mage_core'); assert.equal(c5.tier, 0); assert.equal(c5.max, 5)
+  assert.equal(c5.mod(0).mgAura ?? 0, 0)
+  near(c5.mod(5).mgAura!, auraAmp(3))
 })
 
-test('aura only boosts damage turns it lasts, and the debuff / buff names say what they are', () => {
+test('aura only boosts damage turns it lasts, and mage_a2 carries Debuff มนต์ถดถอย', () => {
   assert.ok(MAGE_PASSIVE.aura.turns >= 1 && MAGE_PASSIVE.hex.turns >= 1)
-  assert.ok(TREE.find((x) => x.id === 'mage_core4')!.desc(5).includes('Debuff'))
+  const a2 = TREE.find((x) => x.id === 'mage_a2')!
+  assert.ok(a2 && a2.desc(5).includes('Debuff'))
+  near(a2.mod(5).mgHex!, mageS1HexWeak(3))
   assert.ok(TREE.find((x) => x.id === 'mage_core5')!.desc(5).includes('Buff'))
 })

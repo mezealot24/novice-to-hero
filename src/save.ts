@@ -88,6 +88,8 @@ export interface SaveData {
 	sageRework?: 1; // Sage rework v1 (Beta): 1-time free job2Tree + talent reset & point refund for existing Sages
 	thiefRogueRework?: number; // Thief / Rogue rework version (THIEF_REWORK_VER): 1 = P2'a Thief class 1 web + talent reset & refund (job2 untouched) · 2 = P2'b same reset (th_t4a / th_t1c / ม่านควัน / แผลลึก) · 3 = P3'a Rogue ใยชั้น 2 web reset & refund · 5 = P2'c same Thief class 1 reset (thief_b / th_t1a-b / th_t3* / th_t4c) · 6 = P2'd (thief_v + th_t4b วิถีพิษคริ)
 	swordsmanRework?: number; // Swordsman / Knight / Berserker rework version (SWORDSMAN_REWORK_VER): 1 = free class 1 + class 2 + passive tree reset & refund
+	mageRework?: number; // Mage line rework version (MAGE_REWORK_VER): 1 = free class 1 + class 2 + class 3 + passive reset & refund + legacy Skill 2 cleanup
+	mageReworkRefund?: { skill: number; job2: number; job3: number }; // points refunded by Mage rework migration, shown once in town
 	job2Talents?: Record<string, { id: string; rank: number }>; // v119 ทาเลนต์ชั้น 2: same shape, Talent Points from Job2 Lv; cleared when the 2nd job changes
 	jobTalents?: Record<string, { id: string; rank: number }>; // talent row "1".."4" -> pick + rank; Talent Points are derived from Job Lv (data/tree.ts)
 	passiveNodes?: string[]; // PoE-style class-line passive constellation node IDs (data/passive-tree.ts); replaces jobTalents/job2Talents for migrated classes
@@ -154,6 +156,7 @@ export function newSave(name: string, race: RaceId): SaveData {
 		sageRework: 1,
 		thiefRogueRework: THIEF_REWORK_VER,
 		swordsmanRework: SWORDSMAN_REWORK_VER,
+		mageRework: MAGE_REWORK_VER,
 		name,
 		race,
 		baseLevel: 1,
@@ -231,6 +234,7 @@ export function load(): SaveData | null {
 		migrateSageRework(s);
 		migrateThiefRogueRework(s); // after migrateNodeStretch: refunds the stretched web once
 		migrateSwordsmanRework(s); // free class 1 + class 2 + passive tree reset for Swordsman rework
+		migrateMageRework(s); // free class 1/2/3 + legacy Skill 2 strip + refund for Mage rework
 		migratePassiveTree(s); // PoE passive constellation migration & sanitization for migrated classes (Phase 1: Thief)
 		if (
 			s.pet !== undefined &&
@@ -652,6 +656,50 @@ export function migrateSwordsmanRework(s: SaveData) {
 	if (Array.isArray(s.passiveNodes) && s.passiveNodes.length > 0) {
 		s.passiveNodes = [];
 		s.jewelSock = {};
+	}
+}
+/** Mage line rework version. */
+export const MAGE_REWORK_VER = 1;
+/** Mage line rework: one-time free reset & point refund of Class 1/2/3 webs (stripping legacy Skill 2 nodes), legacy talents, and passive constellation. Idempotent, never throws on bad data. */
+export function migrateMageRework(s: SaveData) {
+	if (!s || typeof s !== "object") return;
+	const v = typeof s.mageRework === "number" && Number.isFinite(s.mageRework) ? s.mageRework : 0;
+	if (v >= MAGE_REWORK_VER) return;
+	s.mageRework = MAGE_REWORK_VER;
+	if (s.job !== "mage") return;
+	const t1: Record<string, number> = {};
+	if (s.jobTree && typeof s.jobTree === "object" && !Array.isArray(s.jobTree)) {
+		for (const [k, n] of Object.entries(s.jobTree)) if (typeof n === "number" && Number.isFinite(n) && n > 0) t1[k] = Math.floor(n);
+	}
+	s.jobTree = t1;
+	const back1 = resetTree(s);
+	const curSkill = typeof s.skillPoints === "number" && Number.isFinite(s.skillPoints) ? s.skillPoints : 0;
+	s.skillPoints = curSkill + back1;
+	let back2 = 0;
+	if (s.job2Tree !== undefined && s.job2Tree !== null) {
+		back2 = resetTree2(s);
+		const curJob2 = typeof s.job2Points === "number" && Number.isFinite(s.job2Points) ? s.job2Points : 0;
+		s.job2Points = curJob2 + back2;
+	}
+	let back3 = 0;
+	if (s.job3Tree !== undefined && s.job3Tree !== null) {
+		const t3: Record<string, number> = {};
+		if (typeof s.job3Tree === "object" && !Array.isArray(s.job3Tree)) {
+			for (const [k, n] of Object.entries(s.job3Tree)) if (typeof n === "number" && Number.isFinite(n) && n > 0) t3[k] = Math.floor(n);
+		}
+		s.job3Tree = t3;
+		back3 = resetTree3(s);
+		const curJob3 = typeof s.job3Points === "number" && Number.isFinite(s.job3Points) ? s.job3Points : 0;
+		s.job3Points = curJob3 + back3;
+	}
+	s.jobTalents = {};
+	s.job2Talents = {};
+	if (Array.isArray(s.passiveNodes) && s.passiveNodes.length > 0) {
+		s.passiveNodes = [];
+		s.jewelSock = {};
+	}
+	if (back1 + back2 + back3 > 0) {
+		s.mageReworkRefund = { skill: back1, job2: back2, job3: back3 };
 	}
 }
 /** Phase 1 PoE Passive Constellation migration: converts legacy Thief jobTalents/job2Talents to `passiveNodes` once and sanitizes corrupt or disconnected entries. Idempotent, never throws. */

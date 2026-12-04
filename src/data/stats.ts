@@ -165,12 +165,24 @@ export interface Stats {
   mgStatic: number // Mage passive ⚡ Static Mirage rank 0-5 (counter-shock when hit / on dodge) — KIT.mageDef
   mgMolten: number // Mage passive 🔥 Molten Mantle rank 0-5 (fire thorns + Burn, Flame Ward from burn ticks)
   mgGlacial: number // Mage passive ❄️ Glacial Aegis rank 0-5 (periodic ice barrier, Chill, Shatter Nova)
-  mgHex: number // Mage core passive 🕯️ มนต์ถดถอย: share of damage a monster hit by ลูกไฟระเบิด loses on its own hits (0 = off)
-  mgAura: number // Mage core passive 🔮 ออร่าเวท: ลูกไฟระเบิด / ult damage +this for the first MAGE_PASSIVE.aura.turns hero turns of every wave (0 = off)
+  mgHex: number // Mage 🕯️ มนต์ถดถอย (mage_a2): share of damage a monster hit by ศรมนต์ loses on its own hits (0 = off)
+  mgAura: number // Mage core passive 🔮 ออร่าเวท: ศรมนต์ / ult damage +this for the first MAGE_PASSIVE.aura.turns hero turns of every wave (0 = off)
   mgDoubleCast: number // Mage ult cast twice at this power each (0 = off)
   mgUltCd: number // + ult cooldown turns (negative = faster)
   mgUltMana: number // Mana gained per ult cast
   mgOverflow: number // auto skill x this when Mana >= 90% at turn start
+  // ----- Mage Rework v1 (docs/design/mage-rework-v1.md): Medusa Barrier + ศรมนต์ branches -----
+  mgBarrierRank: number // mage_core4 🐍 ปราการมานา rank 0..5
+  mgS1Mana: number // mage_a1 💧 สูบมานา: Mana per ศรมนต์ hit
+  mgShred: number // mage_a2 🕯️ มนต์ถดถอย: M.DEF shred per stack (max 3 stacks, 3 monster turns)
+  mgS1VsDebuff: number // mage_a3 🔮 ศรตัดอาคม: +dmg share per debuff kind (max 4 kinds)
+  mgS1CastPush: number // mage_a3 🔮 ศรตัดอาคม: gauge push on charging targets per barrage
+  mgS1SnakeStar: number // mage_a4 ★ 🐍 งูเวทกลืนมานา flag (0/1)
+  mgS1Fork: number // mage_b1 ✴️ ศรแตกแขนง: fork dmg share to adjacent monsters
+  mgS1Bolts: number // mage_b1 ✴️ ศรแตกแขนง: +1 bolt at max level (0/1)
+  mgS1Flux: number // mage_b2 🌀 คลื่น Flux: AoE detonation multiplier x Pm
+  mgS1Tempo: number // mage_b3 ⏩ จังหวะเวท: empowered barrage dmg amp & enables 3-charge +2 bolts / S2 CD -1
+  mgS1Starfall: number // mage_b4 ★ 🌠 ฝนดาราจักร flag (0/1)
   // ----- Swordsman talents (data/trees/swordsman.ts) -----
   cleaveAdd: number // + share of the basic swing's 2nd-monster cleave
   startRage: number // Rage at every wave start (Swordsman on Mana: Mana refilled at wave start)
@@ -552,6 +564,7 @@ export const PLAYER: Stats = {
   strManaMiss: 0, j3Pf: 0, j3PfLegFire: 0, j3PfLegLight: 0, j3PfLegIce: 0, j3PfMarkTurns: 0, j3PfResidue: 0, j3PfChain: 0, j3PfCritMana: 0, j3PfTrinity: 0, j3PfSoulChange: 0, j3PfMemorize: 0, j3PfDcAt: 0, j3PfDcMul: 0, j3PfForesight: 0, // 🎓 Professor
   thDeathMark: 0, thUltCdAdd: 0, thMistDr: 0, tankDr: 0, tankSkillDr: 0, thDefShieldCut: 0, thFlurryDmgCut: 0, thMobFlurry: 0, thEldritchVenom: 0, thPhysLeechCut: 0, thS3ShieldPierce: 0, thLuckyKnife: 0, // PoE Passive Tree Phase 1: Thief-Line
   swIronDr: 0, swIronAspdCut: 0, swCounterDefMul: 0, swBlockCounter: 0, swNoFlee: 0, swCleaveTaken: 0, swExecBonus: 0, swS1CdCut: 0, swUltCdAdd: 0, swBloodFuryDmg: 0, swBloodFurySelf: 0, swS3ArmorBreak: 0, // PoE Passive Tree Phase 2: Swordsman-Line
+  mgBarrierRank: 0, mgS1Mana: 0, mgShred: 0, mgS1VsDebuff: 0, mgS1CastPush: 0, mgS1SnakeStar: 0, mgS1Fork: 0, mgS1Bolts: 0, mgS1Flux: 0, mgS1Tempo: 0, mgS1Starfall: 0, // Mage Rework v1
 }
 
 export const RULES = {

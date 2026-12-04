@@ -48,10 +48,204 @@ export const ablazeBlastDmg = (targetMaxHp: number, matk: number, isBoss: boolea
 export const hexWeak = (lv: number) => Math.min(MAGE_PASSIVE.hex.cap, MAGE_PASSIVE.hex.weakPer * Math.max(0, lv))
 /** 🔮 damage bonus while the aura lasts. */
 export const auraAmp = (lv: number) => MAGE_PASSIVE.aura.ampPer * Math.max(0, lv)
-/** Multiplier that turns "x Pm" (70 : 30) into "x the 90 : 10 mix" for ลูกไฟระเบิด: strike() always multiplies Pm, so we scale the skill mul by this. */
+/** Multiplier that turns "x Pm" (70 : 30) into "x the 90 : 10 mix" for ศรมนต์: strike() always multiplies Pm, so we scale the skill mul by this. */
 export const mageAutoRatio = (st: Stats) => (st.matk * MAGE_AUTO_MIX.matk + st.atk * MAGE_AUTO_MIX.atk) / Math.max(1, magicPower(st))
-/** ลูกไฟระเบิด multiplier in Pm units (base `mul` x the 90 : 10 mix). */
+/** ศรมนต์ / Mage auto multiplier in Pm units (base `mul` x the 90 : 10 mix). */
 export const mageAutoMul = (st: Stats, mul: number) => mul * mageAutoRatio(st)
+
+// ===== Mage Rework v1: 🐍 Medusa Mana Barrier · ✨ ศรมนต์ · 3×3 Fusion (docs/design/mage-rework-v1.md) =====
+export const MAGE_BARRIER = {
+  maxRank: 5,
+  baseAbsorb: 0.25,
+  absorbPerRank: 0.05,
+  baseEff: 2.0,
+  effPerRank: 0.3,
+  wisEffPer: 0.015,
+  wisEffCap: 1.5,
+  floorPct: 0.15,
+  maxAbsorbCap: 0.85,
+  keystoneAbsorbAdd: 0.25,
+  keystoneEffAdd: 1.0,
+  keystoneFloorPct: 0,
+}
+
+export interface MageBarrierSoak {
+  absorbed: number
+  manaSpent: number
+  remDmg: number
+  broke: boolean
+}
+
+export function mageBarrierParams(rank: number, wis: number, keystone = false) {
+  const r = Math.max(0, Math.min(MAGE_BARRIER.maxRank, Math.floor(rank)))
+  const wisEff = Math.min(MAGE_BARRIER.wisEffCap, Math.max(0, wis - STAT_RULES.start) * MAGE_BARRIER.wisEffPer)
+  const absorbPct = Math.min(
+    MAGE_BARRIER.maxAbsorbCap,
+    MAGE_BARRIER.baseAbsorb + r * MAGE_BARRIER.absorbPerRank + (keystone ? MAGE_BARRIER.keystoneAbsorbAdd : 0),
+  )
+  const dmgPerMana = MAGE_BARRIER.baseEff + r * MAGE_BARRIER.effPerRank + wisEff + (keystone ? MAGE_BARRIER.keystoneEffAdd : 0)
+  const floorPct = keystone ? MAGE_BARRIER.keystoneFloorPct : MAGE_BARRIER.floorPct
+  return { absorbPct, dmgPerMana, floorPct }
+}
+
+/** Pure Medusa Mana Barrier damage soak: converts incoming post-shield damage into Mana expenditure above safety floor. */
+export function mageBarrierSoak(
+  dmg: number,
+  res: number,
+  maxRes: number,
+  absorbPct: number,
+  dmgPerMana: number,
+  floorPct: number,
+): MageBarrierSoak {
+  const floorMana = Math.floor(Math.max(0, maxRes) * Math.max(0, floorPct))
+  const availMana = Math.max(0, Math.floor(res) - floorMana)
+  if (dmg <= 0 || availMana <= 0 || absorbPct <= 0 || dmgPerMana <= 0) {
+    return { absorbed: 0, manaSpent: 0, remDmg: Math.max(0, dmg), broke: res > 0 && availMana === 0 }
+  }
+  const wantAbsorb = dmg * Math.min(MAGE_BARRIER.maxAbsorbCap, Math.max(0, absorbPct))
+  const maxAbsorbByMana = availMana * dmgPerMana
+  const absorbed = Math.min(wantAbsorb, maxAbsorbByMana)
+  const manaSpent = Math.min(availMana, Math.ceil(absorbed / dmgPerMana))
+  const remDmg = Math.max(0, Math.round(dmg - absorbed))
+  const broke = availMana - manaSpent <= 0
+  return { absorbed, manaSpent, remDmg, broke }
+}
+
+export const MAGE_S1 = {
+  cost: 6,
+  bolts: 3,
+  boltMul: 0.42,
+  starfallBolts: 6,
+  starfallShockMul: 0.35,
+  manaBossBonus: 0.5,
+  shredMaxStacks: 3,
+  shredTurns: 3,
+  vsDebuffMaxKinds: 4,
+  snakeManaPerMon: 3,
+  snakeMaxManaPct: 0.08,
+  snakeDebuffStep: 0.25,
+  fluxTurns: 2,
+  tempoNeed: 3,
+  tempoExtraBolts: 2,
+  tempoS2CdCut: 1,
+  sageInheritShare: 0.6,
+}
+
+export const mageS1ManaGain = (lv: number) => (lv <= 0 ? 0 : 0.5 + 0.5 * lv)
+export const mageS1HexWeak = (lv: number) => (lv <= 0 ? 0 : Math.min(MAGE_PASSIVE.hex.cap, 0.02 + 0.06 * lv))
+export const mageS1ShredPer = (lv: number) => (lv <= 0 ? 0 : Math.min(0.15, 0.02 + 0.02 * lv))
+export const mageS1VsDebuff = (lv: number) => (lv <= 0 ? 0 : 0.03 + 0.03 * lv)
+export const mageS1CastPush = (lv: number) =>
+  lv <= 0 ? 0 : Math.round(lv <= 1 ? 5 * lv : lv <= 2 ? 5 + 3 * (lv - 1) : 8 + 4 * (lv - 2))
+export const mageS1ForkShare = (lv: number) => (lv <= 0 ? 0 : 0.15 + 0.1 * lv)
+export const mageS1FluxMul = (lv: number) => (lv <= 0 ? 0 : 0.15 + 0.1 * lv)
+export const mageS1TempoAmp = (lv: number) => (lv <= 0 ? 0 : 0.1 * lv)
+export const mageS1BoltCount = (st: Pick<Stats, 'mgS1Bolts' | 'mgS1Starfall'>, tempoEmpowered = false): number => {
+  const base = st.mgS1Starfall > 0 ? MAGE_S1.starfallBolts : MAGE_S1.bolts + (st.mgS1Bolts >= 1 ? 1 : 0)
+  return base + (tempoEmpowered ? MAGE_S1.tempoExtraBolts : 0)
+}
+export const mageS1DebuffAmp = (st: Pick<Stats, 'mgS1VsDebuff'>, kinds: number): number =>
+  Math.max(0, st.mgS1VsDebuff) * Math.min(MAGE_S1.vsDebuffMaxKinds, Math.max(0, kinds))
+export const mageS1SnakeBonusDmg = (maxRes: number, debuffKindsCount: number): number =>
+  Math.round(
+    Math.max(0, maxRes) *
+      MAGE_S1.snakeMaxManaPct *
+      (1 + Math.min(MAGE_S1.vsDebuffMaxKinds, Math.max(0, debuffKindsCount)) * MAGE_S1.snakeDebuffStep),
+  )
+
+export type MagePrimer = 'ember' | 'conductive' | 'frost'
+export type MageUltElement = 'fire' | 'lightning' | 'ice'
+export type MageFusionId =
+  | 'inferno_overcharge'
+  | 'tempest_overcharge'
+  | 'absolute_zero'
+  | 'overload'
+  | 'melt'
+  | 'superconduct'
+
+export interface MageFusionResult {
+  id: MageFusionId
+  name: string
+  icon: string
+  color: string
+  isMono: boolean
+  ultHitMul: number
+  mdefPierce: number
+  burnStackMul: number
+  refreshBurnTurns: number
+  aoeMul: number
+  gaugePush: number
+  cutCast: boolean
+  stunChance: number
+  weakenPct: number
+  weakenTurns: number
+  extraLightHits: number
+  fillLightCharge: boolean
+  critMana: number
+  mdefShred: number
+  mdefShredTurns: number
+  manaGain: number
+  shatterMul: number
+  barrierAdd: number
+}
+
+const FUSION_BASE: Omit<MageFusionResult, 'id' | 'name' | 'icon' | 'color' | 'isMono'> = {
+  ultHitMul: 1,
+  mdefPierce: 0,
+  burnStackMul: 1,
+  refreshBurnTurns: 0,
+  aoeMul: 0,
+  gaugePush: 0,
+  cutCast: false,
+  stunChance: 0,
+  weakenPct: 0,
+  weakenTurns: 0,
+  extraLightHits: 0,
+  fillLightCharge: false,
+  critMana: 0,
+  mdefShred: 0,
+  mdefShredTurns: 0,
+  manaGain: 0,
+  shatterMul: 0,
+  barrierAdd: 0,
+}
+
+const MAGE_FUSION_TABLE: Record<MagePrimer, Record<MageUltElement, MageFusionResult>> = {
+  ember: {
+    fire: { ...FUSION_BASE, id: 'inferno_overcharge', name: 'INFERNO OVERCHARGE', icon: '🔥', color: '#ff7a3c', isMono: true, burnStackMul: 2, ultHitMul: 1.35 },
+    lightning: { ...FUSION_BASE, id: 'overload', name: 'OVERLOAD', icon: '💥', color: '#ff6b8a', isMono: false, aoeMul: 0.9, mdefPierce: 0.4, gaugePush: 20, cutCast: true, stunChance: 0 },
+    ice: { ...FUSION_BASE, id: 'melt', name: 'VAPORIZE / MELT', icon: '♨️', color: '#ffb08a', isMono: false, ultHitMul: 1.35, weakenPct: 0.15, weakenTurns: 2 },
+  },
+  conductive: {
+    fire: { ...FUSION_BASE, id: 'overload', name: 'OVERLOAD', icon: '💥', color: '#ff6b8a', isMono: false, aoeMul: 0.9, mdefPierce: 0.4, stunChance: 0.35, gaugePush: 20, cutCast: true },
+    lightning: { ...FUSION_BASE, id: 'tempest_overcharge', name: 'TEMPEST OVERCHARGE', icon: '⚡', color: '#ffe94a', isMono: true, extraLightHits: 2, fillLightCharge: true, critMana: 3 },
+    ice: { ...FUSION_BASE, id: 'superconduct', name: 'SUPERCONDUCT', icon: '🧲', color: '#8fd4ff', isMono: false, mdefShred: 0.25, mdefShredTurns: 2, aoeMul: 0.6, manaGain: 10 },
+  },
+  frost: {
+    fire: { ...FUSION_BASE, id: 'melt', name: 'MELT', icon: '♨️', color: '#ffb08a', isMono: false, ultHitMul: 1.4, mdefPierce: 0.15, refreshBurnTurns: 3 },
+    lightning: { ...FUSION_BASE, id: 'superconduct', name: 'SUPERCONDUCT', icon: '🧲', color: '#8fd4ff', isMono: false, mdefShred: 0.25, mdefShredTurns: 2, aoeMul: 0.6, manaGain: 10 },
+    ice: { ...FUSION_BASE, id: 'absolute_zero', name: 'ABSOLUTE ZERO', icon: '❄️', color: '#9fe3ff', isMono: true, shatterMul: 1.5, barrierAdd: 0.5 },
+  },
+}
+
+/** 3×3 Elemental Combo Matrix: Skill 2 Primer × Ult Detonator. */
+export function resolveMageFusion(
+  primer: MagePrimer | null | undefined,
+  ultEl: string | null | undefined,
+  opts?: { fusionAmp?: number; noMono?: boolean },
+): MageFusionResult | null {
+  if (!primer || (ultEl !== 'fire' && ultEl !== 'lightning' && ultEl !== 'ice')) return null
+  const base = MAGE_FUSION_TABLE[primer][ultEl]
+  if (opts?.noMono && base.isMono) return null
+  const amp = Math.max(0, opts?.fusionAmp ?? 0)
+  if (amp <= 0) return { ...base }
+  return {
+    ...base,
+    ultHitMul: base.ultHitMul > 1 ? 1 + (base.ultHitMul - 1) * (1 + amp) : base.ultHitMul,
+    aoeMul: base.aoeMul * (1 + amp),
+    shatterMul: base.shatterMul * (1 + amp),
+  }
+}
 /** RO Falconer Blitz Beat damage mix (v2.1): 85% M.ATK + 15% P.ATK (scales primarily with INT/M.ATK, ~5.67:1 INT:DEX ratio). */
 export const FALCON_MIX = { matk: 0.85, atk: 0.15 } as const
 /** Effective Falcon Power per Blitz Beat hit before multiplier: 85% M.ATK + 15% P.ATK + Steel Crow (INT) + Hawk Stance DEX resonance. */
@@ -77,6 +271,8 @@ export const breakRefundMana = (paid: number) => Math.floor(Math.max(0, paid) * 
 /** Class kit multipliers that used to sit inline in BattleScene (SWORD_MANA / MAGE_SPELL / CLERIC_KIT live in jobs.ts). */
 export const KIT = {
   cast: MAGE_CAST, // v78: tunable as kit `cast.*`
+  mageS1: MAGE_S1, // Mage Rework v1: tunable as kit `mageS1.*`
+  mageBarrier: MAGE_BARRIER, // Mage Rework v1: tunable as kit `mageBarrier.*`
   monCast: MON_CAST, // Q 2026-11-20: boss / mini-boss cast break (data/mon-cast.ts), tunable as kit `monCast.*`
   cleric: CLERIC_KIT, // v86: reference (defined in jobs.ts to avoid a jobs <-> skill-math import cycle), tunable as kit `cleric.*`
   archerAuto: 0.9, archerAutoShots: 2, archerVolleyShots: 3, archerUlt: 5,
@@ -500,7 +696,9 @@ export const S2P = {
   guardCut: { base: 0.4, per: 0.05 }, guardBack: { base: 0.5, per: 0.1 }, guardDef: { base: 2.5, per: 0.6 }, guardDefPct: { base: 0.3, per: 0.1 }, guardThorn: { base: 0.6, per: 0.3 }, // Q 2026-11-22 ตั้งการ์ด counter + Rammus W เกราะหนาม
   bloodVamp: { base: 0.2, per: 0.05 }, tauntWeak: { base: 0.2, per: 0.05 }, tauntVuln: { base: 0.2, per: 0.08 },
   rainMul: { base: 0.8, per: 0.15 }, hawkCrit: { base: 0.2, per: 0.05 }, trapPush: { base: 30, per: 10 },
-  mshieldTake: { base: 0.4, per: 0.05 }, novaMul: { base: 0.8, per: 0.15 }, arcaneMul: { base: 0.6, per: 0.1 },
+  cinderMul: { base: 0.85, per: 0.12 }, cinderEmber: { base: 0.4, per: 0.1 },
+  orbMul: { base: 0.55, per: 0.08 }, orbCrit: { base: 0.12, per: 0.03 },
+  frostMul: { base: 0.75, per: 0.12 }, frostExp: { base: 0.15, per: 0.03 },
   renewHeal: { base: 0.3, per: 0.05 }, kyrieHp: { base: 0, per: 0.05 }, spearPlus: { base: 0, per: 0.05 }, // M4 (Q 2026-11-28 "buff S2-1 / S2-3, พรแสงยังเทพสุด"): spearPlus per 0.03 -> 0.05
   renewLight: { base: 0.3, per: 0.06 }, // M4: ฟื้นฟู ticks also smite the front monster x Pm (s2Lv 3 = 0.48x per tick)
   smokeHeal: { base: 0, per: 0.03 }, pickRes: { base: 15, per: 5 },
@@ -508,7 +706,7 @@ export const S2P = {
 }
 const lin = (k: { base: number; per: number }, lv: number) => k.base + k.per * lv
 /** Caps for Skill 2 numbers that would run away past the old s2Lv 3 (class-1 skill cap 10 / 15, Q 2026-11-24): s2Lv 3 values stay below them. */
-export const S2CAP = { guardCut: 0.6, tauntWeak: 0.4, hawkCrit: 0.45, mshieldTake: 0.65 }
+export const S2CAP = { guardCut: 0.6, tauntWeak: 0.4, hawkCrit: 0.45, orbCrit: 0.35, frostExp: 0.35 }
 
 /** Skill 2 numbers by "+" level (Stats.s2Lv) and ★ (Stats.s2Star). data/skill2.ts texts and BattleScene.castSkill2 read these. */
 export const S2N = {
@@ -523,9 +721,9 @@ export const S2N = {
   rainMul: (lv: number) => lin(S2P.rainMul, lv), rainWaves: (star: boolean) => (star ? 2 : 1),
   hawkCrit: (lv: number) => Math.min(S2CAP.hawkCrit, lin(S2P.hawkCrit, lv)), hawkTurns: 3, hawkCritDmg: 0.3,
   trapMul: 0.6, trapPush: (lv: number) => lin(S2P.trapPush, lv),
-  mshieldTake: (lv: number) => Math.min(S2CAP.mshieldTake, lin(S2P.mshieldTake, lv)), mshieldTurns: (star: boolean) => (star ? 5 : 3),
-  novaMul: (lv: number) => lin(S2P.novaMul, lv), novaChill: (star: boolean) => 2 + (star ? 1 : 0), novaPush: 15,
-  arcaneMul: (lv: number) => lin(S2P.arcaneMul, lv), arcaneHits: (star: boolean) => 3 + (star ? 2 : 0),
+  cinderMul: (lv: number) => lin(S2P.cinderMul, lv), cinderEmber: (lv: number) => lin(S2P.cinderEmber, lv), cinderBurn: 2, cinderPrimerTurns: 2, cinderStarAt: 3, cinderStarMul: 0.9, cinderStarSpread: 1,
+  orbMul: (lv: number) => lin(S2P.orbMul, lv), orbCrit: (lv: number) => Math.min(S2CAP.orbCrit, lin(S2P.orbCrit, lv)), orbHits: 3, orbPrimerTurns: 2, orbCritMana: 2, orbStarTurns: 2, orbStarZapMul: 0.45,
+  frostMul: (lv: number) => lin(S2P.frostMul, lv), frostExp: (lv: number) => Math.min(S2CAP.frostExp, lin(S2P.frostExp, lv)), frostChill: 2, frostPush: 15, frostPrimerTurns: 2, frostStarMul: 0.95, frostStarPush: 25, frostStarShield: 0.8,
   renewHeal: (lv: number) => lin(S2P.renewHeal, lv), renewTurns: (star: boolean) => (star ? 6 : 4), // heal x M.ATK per turn (Q 2026-11-04: Priest heals scale with M.ATK; was 6% +1%/lv max HP)
   // v77 Q 2026-11-06: Priest ทักษะ 2 พรแสง = active Blessing (Mana 30 · cd 4 in skill2.ts). 3 hero turns: STR/DEX/INT/WIS +15 + cleanse 1 debuff on cast
   // · "+" 🛡️ Kyrie Eleison: barrier 5%/lv max HP (Lv3 = 15%), breaks after 3 hits · ★ ✨ Gloria: LUK +30 while blessed
@@ -970,11 +1168,21 @@ export function autoInfo(jobId: JobId, st: Stats, job2?: string, base?: { str: n
       if (st.arAim > 0) out.push({ label: `ศรเล็ง 2 ดอก (คริ +${pct(st.arAimCrit)})`, value: hitText(st, st.arAim * pow, false) })
       else out.push({ label: `${st.arVolley > 0 ? KIT.archerVolleyShots : KIT.archerAutoShots} ดอก ดาเมจ/ดอก`, value: hitText(st, (st.arVolley > 0 ? st.arVolley : KIT.archerAuto) * pow, false) })
       break
-    case 'mage':
-      out.push({ label: 'ร่าย', value: 'ทันที (ไม่มีร่ายแตก) · เฉพาะ ult ที่ต้องร่าย' })
-      out.push({ label: `ไฟ/ตัว (ทุกตัว · M.ATK ${Math.round(MAGE_AUTO_MIX.matk * 100)}% : P.ATK ${Math.round(MAGE_AUTO_MIX.atk * 100)}%)`, value: hitText(st, mageAutoMul(st, MAGE_CAST.fireMul * pow), true) })
-      if (st.mgOverflow > 0) out.push({ label: 'ตอน Mana ≥ 90% (พลังล้น)', value: hitText(st, mageAutoMul(st, MAGE_CAST.fireMul * pow * st.mgOverflow), true) })
+    case 'mage': {
+      const bolts = mageS1BoltCount(st)
+      out.push({ label: 'ร่าย', value: 'ทันที (ไม่ติดชาร์จ · ไม่แตก)' })
+      out.push({ label: `✨ ศรมนต์ ${bolts} ดอก (M.ATK ${Math.round(MAGE_AUTO_MIX.matk * 100)}% : P.ATK ${Math.round(MAGE_AUTO_MIX.atk * 100)}%) /ดอก`, value: hitText(st, mageAutoMul(st, MAGE_S1.boltMul * pow), true, true) })
+      if (st.mgOverflow > 0) out.push({ label: 'ตอน Mana ≥ 90% (พลังล้น)', value: hitText(st, mageAutoMul(st, MAGE_S1.boltMul * pow * st.mgOverflow), true, true) })
+      if (st.mgS1Mana > 0) out.push({ label: '💧 สูบมานา', value: `+${Number(st.mgS1Mana.toFixed(1))} ต่อดอก (+50% บอส/ร่าย)` })
+      if (st.mgHex > 0 || st.mgShred > 0) out.push({ label: '🕯️ มนต์ถดถอย', value: `ตีเบาลง ${pct(st.mgHex)} · M.DEF −${pct(st.mgShred)}/ชั้น` })
+      if (st.mgS1VsDebuff > 0 || st.mgS1CastPush > 0) out.push({ label: '🔮 ศรตัดอาคม', value: `+${pct(st.mgS1VsDebuff)}/ดีบัฟ · ดันร่าย −${Math.round(st.mgS1CastPush)}` })
+      if (st.mgS1SnakeStar > 0) out.push({ label: '🐍 งูเวทกลืนมานา', value: `ชิ่งทุกตัว +${MAGE_S1.snakeManaPerMon} Mana/ตัว · +${pct(MAGE_S1.snakeMaxManaPct)} Max Mana` })
+      if (st.mgS1Fork > 0) out.push({ label: '✴️ ศรแตกแขนง', value: `ชิ่งตัวข้าง ${pct(st.mgS1Fork)}${st.mgS1Bolts > 0 ? ' · +1 ดอก' : ''}` })
+      if (st.mgS1Flux > 0) out.push({ label: '🌀 คลื่น Flux', value: hitText(st, st.mgS1Flux, true) })
+      if (st.mgS1Tempo > 0) out.push({ label: '⏩ จังหวะเวท', value: `ครบ ${MAGE_S1.tempoNeed} ชาร์จ: +${MAGE_S1.tempoExtraBolts} ดอก (+${pct(st.mgS1Tempo)}) · CD สกิล 2 −${MAGE_S1.tempoS2CdCut}` })
+      if (st.mgS1Starfall > 0) out.push({ label: '🌠 ฝนดาราจักร', value: `${MAGE_S1.starfallBolts} ดอกกระจาย + ช็อกเวฟคริ ${pct(MAGE_S1.starfallShockMul)}` })
       break
+    }
     case 'cleric':
       out.push({ label: '🔨 ทุบประชิด (P.ATK)', value: hitText(st, clericBasic(), false) })
       out.push({ label: `💖 ฮีล (ตอน HP < ${pct(KIT.clericHealBelow - st.healAt)})`, value: `${heal(st, st.matk * CLERIC_KIT.heal * pow)} HP` })
@@ -1234,9 +1442,21 @@ export function skill2Info(k: Skill2Def, st: Stats): InfoRow[] {
     case 'ar_rain': add(`ดาเมจ/ตัว (ทุกตัว ×${S2N.rainWaves(star)} รอบ)`, hitText(st, S2N.rainMul(lv), false)); break
     case 'ar_hawk': add('คริเพิ่ม', `+${pct(S2N.hawkCrit(lv))} → รวม ${pct(st.crit + S2N.hawkCrit(lv))} · ${S2N.hawkTurns} เทิร์น`); if (star) add('ดาเมจคริ', `+${pct(S2N.hawkCritDmg)}`); break
     case 'ar_trap': add(star ? 'ดาเมจ/ตัว (ทุกตัว)' : 'ดาเมจตัวหน้า', hitText(st, S2N.trapMul, false)); add('ผลักเทิร์น', `${S2N.trapPush(lv)}`); break
-    case 'mg_mshield': add('Mana รับดาเมจแทน', `${pct(S2N.mshieldTake(lv))} · ${S2N.mshieldTurns(star)} เทิร์น`); break
-    case 'mg_nova': add('ดาเมจ/ตัว (ทุกตัว)', hitText(st, S2N.novaMul(lv), true)); add('ช้า', `${S2N.novaChill(star)} เทิร์น${star ? ` · ผลักเทิร์น ${S2N.novaPush}` : ''}`); break
-    case 'mg_arcane': add(`${S2N.arcaneHits(star)} ฮิต ดาเมจ/ฮิต`, hitText(st, S2N.arcaneMul(lv), true)); break
+    case 'mg_cinder':
+      add('เสาเพลิง (2 ตัวหน้า / 3 ถ้ามีบอส)', `${hitText(st, S2N.cinderMul(lv), true)} · เผา +${S2N.cinderBurn}`)
+      add('🔥 Ember (2 เทิร์น)', `มอนตีโดนไฟสวน ${hitText(st, S2N.cinderEmber(lv), true)} + เผา +1`)
+      if (star) add('★ เพลิงจุดชนวน', `เป้าเผา ≥ ${S2N.cinderStarAt} → ระเบิด ${hitText(st, S2N.cinderStarMul, true)} + ลาม +${S2N.cinderStarSpread}`)
+      break
+    case 'mg_orb':
+      add(`สายฟ้าชิ่ง ${S2N.orbHits} ฮิต/ฮิต`, hitText(st, S2N.orbMul(lv), true))
+      add('⚡ Conductive (2 เทิร์น)', `Spell Crit +${pct(S2N.orbCrit(lv))} · โดนคริคืน +${S2N.orbCritMana} Mana`)
+      if (star) add('★ พายุประจุ', `ลอยค้าง ${S2N.orbStarTurns} เทิร์น: ศรมนต์/เวท ชิ่งฟรี ${hitText(st, S2N.orbStarZapMul, true)}`)
+      break
+    case 'mg_frostbomb':
+      add('คลื่นผลึกทุกตัว', `${hitText(st, S2N.frostMul(lv), true)} · ช้า ${S2N.frostChill} เทิร์น · ผลักบอส −${S2N.frostPush} · Steady Cast`)
+      add('❄️ Frost Exposure (2 เทิร์น)', `รับเวทแรงขึ้น +${pct(S2N.frostExp(lv))}`)
+      if (star) add('★ ไทม์บอมบ์น้ำแข็ง', `เทิร์นหน้า: ระเบิด ${hitText(st, S2N.frostStarMul, true)} + แช่แข็ง + โล่ ${shield(st, st.matk * S2N.frostStarShield)}`)
+      break
     case 'cl_renew': { const turns = S2N.renewTurns(star), h = heal(st, st.matk * S2N.renewHeal(lv)); add('ฮีล/เทิร์น', `${h} HP × ${turns} เทิร์น = ${h * turns} HP`); add(`🌿 แสงฟื้นฟู/เทิร์น ตัวหน้า × ${turns}`, hitText(st, S2N.renewLight(lv), true)); break }
     case 'cl_bless':
       add('STR/DEX/INT/WIS', `+${S2N.blessStat} · ${S2N.blessTurns} เทิร์น`); add('ล้างดีบัฟ', `${S2N.blessCleanse} อย่าง ตอนร่าย`)

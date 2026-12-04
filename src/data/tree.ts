@@ -227,6 +227,8 @@ const ATTACH: Record<string, "s1" | "ult"> = {
 	thief_v: "s1", // P2'd
 	thief_b: "ult",
 	thief_u: "ult", // P2'c
+	mage_a: "s1",
+	mage_b: "s1",
 	mage_l: "ult",
 	mage_f: "ult",
 	mage_i: "ult",

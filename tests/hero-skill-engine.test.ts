@@ -81,7 +81,7 @@ test('style + ult bonus: an aggressive kit opens with its Ult when ready', () =>
 })
 
 test('mirrorKit: the player kit (s1 + picked s2 + 2nd-job s3 + the Ult they have)', () => {
-  assert.deepEqual(mirrorKit('mage', 'mg_nova').skills, ['mage.s1', 'mg_nova', 'mage.ult'])
+  assert.deepEqual(mirrorKit('mage', 'mg_cinder').skills, ['mage.s1', 'mg_cinder', 'mage.ult'])
   assert.deepEqual(mirrorKit('swordsman', 'sw_guard', 'knight').skills, ['swordsman.s1', 'sw_guard', 'knight.s3', 'knight.ult'])
   assert.deepEqual(mirrorKit('mage', 'sw_guard', 'knight').skills, ['mage.s1', 'mage.ult']) // wrong-class s2 / job2 ignored
   assert.deepEqual(mirrorKit('novice').skills, [])

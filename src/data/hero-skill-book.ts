@@ -100,10 +100,10 @@ const SPEC: Record<HeroSkillId, Spec> = {
   ar_trap: { role: 'damage', steps: [strike(0.6), { kind: 'curse', fx: fx({ freeze: 30 }) }] },
   'archer.ult': { role: 'damage', steps: [selfShield(0.08), strike(2.4, { big: true })] }, // ศรทะลวง
   // 🔮 Mage
-  'mage.s1': { role: 'damage', steps: [bolt(0.9, { fx: fx({ burn: 1 }) })] }, // ลูกไฟระเบิด
-  mg_mshield: { role: 'shield', steps: [selfShield(0.15)] },
-  mg_nova: { role: 'damage', steps: [bolt(0.8, { fx: fx({ slow: 2 }) })] },
-  mg_arcane: { role: 'damage', steps: [bolt(0.5, { hits: 3 })] },
+  'mage.s1': { role: 'damage', steps: [bolt(0.45, { hits: 3 })] }, // ศรมนต์
+  mg_cinder: { role: 'damage', steps: [bolt(0.85, { fx: fx({ burn: 2 }) })] },
+  mg_orb: { role: 'damage', steps: [bolt(0.55, { hits: 3 })] },
+  mg_frostbomb: { role: 'damage', steps: [bolt(0.75, { fx: fx({ slow: 2, freeze: 15 }) })] },
   'mage.ult': { role: 'damage', steps: [{ kind: 'bolt', big: true, pick: [ // เวทธาตุ: one element at random
     { kind: 'bolt', every: 1, name: '🔥 เวทไฟ', pow: 2, fx: fx({ burn: 3 }) },
     { kind: 'bolt', every: 1, name: '❄️ เวทน้ำแข็ง', pow: 1.6, fx: fx({ freeze: 50, slow: 2 }) },

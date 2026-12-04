@@ -9,7 +9,7 @@ import { KIT, S2N } from './skill-math'
 export type Skill2Id =
   | 'sw_guard' | 'sw_blood' | 'sw_taunt'
   | 'ar_rain' | 'ar_hawk' | 'ar_trap'
-  | 'mg_mshield' | 'mg_nova' | 'mg_arcane'
+  | 'mg_cinder' | 'mg_orb' | 'mg_frostbomb'
   | 'cl_renew' | 'cl_bless' | 'cl_spear'
   | 'th_smoke' | 'th_pick' | 'th_wound'
 
@@ -42,13 +42,16 @@ export const SKILL2: Skill2Def[] = [
     { icon: '👁️', name: 'ตาคม', desc: (lv) => `คริ +${20 + lv * 5}%` }, { icon: '💥', name: 'เล็งจุดตาย', desc: 'ระหว่างตาเหยี่ยว ดาเมจคริ +30%' }),
   s('ar_trap', 'archer', '🕳️', 'กับดัก', 30, 3, 'ตัวหน้าโดน 0.6x + ผลักเทิร์นถอย 30',
     { icon: '⛓️', name: 'กับดักหนืด', desc: (lv) => `ผลักเทิร์น ${30 + lv * 10}` }, { icon: '🕸️', name: 'ตาข่าย', desc: 'กับดักโดนมอนทุกตัว' }),
-  // 🔮 Mage (Mana)
-  s('mg_mshield', 'mage', '🔷', 'Mana Shield', 20, 5, 'ร่ายทันที · 3 เทิร์น Mana รับดาเมจแทน 40% (1 Mana ต่อ 1 ดาเมจ)',
-    { icon: '💠', name: 'โล่มานาหนา', desc: (lv) => `Mana รับแทน ${40 + lv * 5}%` }, { icon: '🔮', name: 'โล่มานาถาวร', desc: 'Mana Shield นาน 5 เทิร์น' }),
-  s('mg_nova', 'mage', '❄️', 'วงน้ำแข็ง', 30, 3, 'ร่ายทันที · ทุกตัว 0.8x M.ATK + ช้า 2 เทิร์น',
-    { icon: '🧊', name: 'วงหนาว', desc: (lv) => `วงน้ำแข็ง ${(0.8 + lv * 0.15).toFixed(2)}x` }, { icon: '🌨️', name: 'พายุหิมะ', desc: 'ช้านานขึ้น +1 เทิร์น และผลักเทิร์น 15' }),
-  s('mg_arcane', 'mage', '✨', 'ลูกศรเวท', 15, 2, 'ร่ายทันที · เป้าเดียว (บอสก่อน) 3 ฮิต ฮิตละ 0.6x M.ATK',
-    { icon: '➶', name: 'ศรคม', desc: (lv) => `ฮิตละ ${+(0.6 + lv * 0.1).toFixed(2)}x` }, { icon: '🌠', name: 'ฝนดาว', desc: 'ลูกศรเวท +2 ฮิต' }),
+  // 🔮 Mage (Mana — 3 Mini-Element Primers × Ult 3×3 Fusion)
+  s('mg_cinder', 'mage', '🔥', 'เสาเพลิงปะทุ', 20, 3, `ร่ายทันที · เสาไฟฟาด 2 ตัวหน้า (3 ถ้ามีบอส) ${S2N.cinderMul(0).toFixed(2)}x Pm + เผา ${S2N.cinderBurn} stack + แปะ 🔥 Ember ${S2N.cinderPrimerTurns} เทิร์น (มอนตีโดนไฟสวน ${S2N.cinderEmber(0).toFixed(2)}x + เผา +1)`,
+    { icon: '🌋', name: 'เสาเพลิงโหม', desc: (lv) => `เสาเพลิง ${S2N.cinderMul(lv).toFixed(2)}x Pm · ไฟสวนของ Ember ${S2N.cinderEmber(lv).toFixed(2)}x Pm` },
+    { icon: '☄️', name: 'เพลิงจุดชนวน', desc: `เป้าที่ Burn ≥ ${S2N.cinderStarAt} ระเบิด Mini-Ablaze ${S2N.cinderStarMul.toFixed(2)}x Pm (ไม่กิน stack) + ลาม Burn +${S2N.cinderStarSpread}` }),
+  s('mg_orb', 'mage', '⚡', 'ลูกแก้วอัสนี', 18, 3, `ร่ายทันที · ชิ่งสายฟ้า ${S2N.orbHits} ฮิต (บอส/ตัวร่ายก่อน) ฮิตละ ${S2N.orbMul(0).toFixed(2)}x Pm + แปะ ⚡ Conductive ${S2N.orbPrimerTurns} เทิร์น (Spell Crit +${pc(S2N.orbCrit(0))} · โดนคริคืน +${S2N.orbCritMana} Mana)`,
+    { icon: '🌩️', name: 'ประจุคลั่ง', desc: (lv) => `สายฟ้าฮิตละ ${S2N.orbMul(lv).toFixed(2)}x Pm · Conductive Spell Crit +${pc(S2N.orbCrit(lv))}` },
+    { icon: '🌀', name: 'พายุประจุ', desc: `ลูกแก้วลอยค้าง ${S2N.orbStarTurns} เทิร์น: ทุกครั้งที่ร่ายศรมนต์หรือเวท ชิ่งสายฟ้าฟรี 1 ฮิต (${S2N.orbStarZapMul.toFixed(2)}x Pm)` }),
+  s('mg_frostbomb', 'mage', '❄️', 'ระเบิดผลึกน้ำแข็ง', 22, 3, `ร่ายทันที · คลื่นผลึกทุกตัว ${S2N.frostMul(0).toFixed(2)}x Pm + ช้า ${S2N.frostChill} เทิร์น + ผลักบอส −${S2N.frostPush} + Steady Cast + แปะ ❄️ Exposure ${S2N.frostPrimerTurns} เทิร์น (รับเวท +${pc(S2N.frostExp(0))})`,
+    { icon: '🧊', name: 'ผลึกทิ่มแทง', desc: (lv) => `คลื่นผลึก ${S2N.frostMul(lv).toFixed(2)}x Pm · Exposure รับเวทแรงขึ้น +${pc(S2N.frostExp(lv))}` },
+    { icon: '💎', name: 'ไทม์บอมบ์น้ำแข็ง', desc: `วางผลึกหน่วง 1 เทิร์น → ระเบิดต้นเทิร์นหน้า ${S2N.frostStarMul.toFixed(2)}x Pm AoE + แช่แข็ง (บอส −${S2N.frostStarPush}) + โล่ ${S2N.frostStarShield.toFixed(1)}x M.ATK` }),
   // ✨ Cleric (Mana)
   s('cl_renew', 'cleric', '🌿', 'ฟื้นฟู', 25, 5, `4 เทิร์น: ทุกเทิร์นฮีล ${S2N.renewHeal(0).toFixed(2)}x M.ATK + แสงใส่ตัวหน้า ${S2N.renewLight(0).toFixed(2)}x พลังเวท`, // v37 Q: easier to cast, costs more · M2 2026-11-28: 40 -> 25 Mana (was dearer than the 30 Mana ult; weakest S2 in the M1 bot eval)
     { icon: '🍃', name: 'ฟื้นฟูลึก', desc: (lv) => `ฮีล ${S2N.renewHeal(lv).toFixed(2)}x M.ATK · แสง ${S2N.renewLight(lv).toFixed(2)}x /เทิร์น` }, { icon: '🌳', name: 'ต้นไม้ชีวิต', desc: 'ฟื้นฟูนาน 6 เทิร์น' }),

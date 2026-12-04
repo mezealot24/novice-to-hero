@@ -46,7 +46,7 @@ test('Sage rework: Skill 1 replaces Mage fireball with ศาสตราวุ�
   assert.ok(s1Rows.some((r) => r.label.includes('Permafrost')), 'shows unlocked Permafrost perk')
 
   const mageRows = autoInfo('mage', st)
-  assert.ok(mageRows.some((r) => r.label.includes('ไฟ/ตัว')), 'base Mage still keeps fireball Skill 1')
+  assert.ok(mageRows.some((r) => r.label.includes('ศรมนต์')), 'base Mage uses Arcane Barrage Skill 1')
 
   const uRows = ultInfo('mage', st, undefined, 'sage')
   assert.ok(uRows.some((r) => r.label.includes('Dispell')), 'Sage ult info shows Dispell + Spell Breaker')

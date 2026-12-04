@@ -214,6 +214,11 @@ export class HubScene extends Phaser.Scene {
       delete s.stretchRefund; persist()
       const back = [skill > 0 ? `แต้มสกิล ${skill}` : '', job2 > 0 ? `แต้มใยชั้น 2 ${job2}` : ''].filter(Boolean).join(' + ')
       this.time.delayedCall(300, () => confirm(this, '✨ โหนดสกิลมีเลเวลมากขึ้น!', `โหนด 1→3 · 2→4 · 3→5 เลเวล (เต็มแล้วแรงเท่าเดิม)\nคืน ${back} ไปลงใหม่ได้ฟรีค่ะ`, 'ไปหน้าสกิล', () => go(this, 'character', { tab: 3 })))
+    } else if (s.mageReworkRefund) {
+      const { skill, job2, job3 } = s.mageReworkRefund
+      delete s.mageReworkRefund; persist()
+      const back = [skill > 0 ? `แต้มสกิล ${skill}` : '', job2 > 0 ? `แต้มใยชั้น 2 ${job2}` : '', job3 > 0 ? `แต้มใยชั้น 3 ${job3}` : ''].filter(Boolean).join(' + ')
+      this.time.delayedCall(300, () => confirm(this, '🔮 รีเวิร์คสายจอมเวท!', `อัปเดต ✨ ศรมนต์ · 🐍 ปราการมานา · ทักษะ 2 มินิธาตุ × Ult Fusion\nคืน ${back} ไปจัดสายใหม่ได้ฟรีค่ะ`, 'ไปหน้าสกิล', () => go(this, 'character', { tab: 3 })))
     }
   }
 

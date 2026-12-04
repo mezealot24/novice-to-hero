@@ -24,7 +24,7 @@ import { canRollCrit, critPower, scaleCritMul, type CritSlot } from '../data/ski
 import { hotkeySlot, mayCast, resourceIcon, skillButtonState, slotCenter, sweepAngles, tapAction, type SkillBtnIn, type SkillBtnOut, type SkillSlot } from '../battle/skill-hud'
 import { BM_CRIT_COUNTER, BM_STANCE, KIT3, championVarMul, disarmWeak, divestMul, rogueStripCut, snatchShare, stalkerPreyAmp, stalkerResMul, preyMarkOf, preyTurnsOf, reactionOf, reactionMul, doubleCastReady, doubleCastMul, soulBurst, foresightCdCut, profLegacy, profOffMul, soulChangeShield, kingpinDebtAmp, kingpinTakeMul, stalkerMarkCap, wizCastTaken, type ProfReaction } from '../data/skill-math'
 import { branchPts } from '../data/tree'
-import { ultCdCut, condCritB3, thiefUltCondCritDmg, thiefUltCritAdd, thiefUltHitCount, thiefOnHitEff, thiefUltFinisher, thiefPoisonPerStack, poisonCapOf, poisonDefCut, slowAtLv, ablazeBlastDmg, asuraDamage, autoCost, swordS1ExcessPow, swordS1On, swordMultiHitDr, swordHelixNeed, swordCullThreshold, bellMdefMul, breakChance, breakRefundMana, breaksOn, castUsesTurn, clericBasic, clericUltLights, clericUltSmash, dawnBonus, gcRootCut, dawnMul, dawnWisGain, gcPulses, glacialBarrierMax, glacialDue, glacialNovaMul, haymakerCalc, icdReady, physBase, hitBase, KIT, KIT2, MAGE_CAST, MAGE_DEF, MAGE_DEF_POWER_NONE, MAGE_PASSIVE, mageAutoMul, mageDefPower, type MageDefPower, magicPower, matkToPmRatio, moltenThornsMul, moltenWardGain, SAGE_S1, sageAutoChance, sageElementBenefit, sageFireChance, sageIceChance, sageLightChance, sageRodGain, staticCounterMul, staticDodgeCharges, staticShockChance, S2N, s2Cooldown, thiefBloodKingOn, thiefBossCritHeal, thiefCondLeechAdd, thiefKillHeal, thiefS1Woven, thiefStackCritAdd, debuffKinds, type DebuffFlags, poisonAt, takenAmp, ultCooldown, ultCost, rogueKnifeMul, rogueSteelMul, rogueStabAmp, rogueComboDebuff, rogueAmbushCrit } from '../data/skill-math'
+import { ultCdCut, condCritB3, thiefUltCondCritDmg, thiefUltCritAdd, thiefUltHitCount, thiefOnHitEff, thiefUltFinisher, thiefPoisonPerStack, poisonCapOf, poisonDefCut, slowAtLv, ablazeBlastDmg, asuraDamage, autoCost, swordS1ExcessPow, swordS1On, swordMultiHitDr, swordHelixNeed, swordCullThreshold, bellMdefMul, breakChance, breakRefundMana, breaksOn, castUsesTurn, clericBasic, clericUltLights, clericUltSmash, dawnBonus, gcRootCut, dawnMul, dawnWisGain, gcPulses, glacialBarrierMax, glacialDue, glacialNovaMul, haymakerCalc, icdReady, physBase, hitBase, KIT, KIT2, MAGE_CAST, MAGE_DEF, MAGE_DEF_POWER_NONE, MAGE_PASSIVE, MAGE_S1, mageAutoMul, mageBarrierParams, mageBarrierSoak, mageDefPower, mageS1BoltCount, mageS1DebuffAmp, mageS1SnakeBonusDmg, resolveMageFusion, type MageDefPower, type MageFusionResult, type MagePrimer, magicPower, matkToPmRatio, moltenThornsMul, moltenWardGain, SAGE_S1, sageAutoChance, sageElementBenefit, sageFireChance, sageIceChance, sageLightChance, sageRodGain, staticCounterMul, staticDodgeCharges, staticShockChance, S2N, s2Cooldown, thiefBloodKingOn, thiefBossCritHeal, thiefCondLeechAdd, thiefKillHeal, thiefS1Woven, thiefStackCritAdd, debuffKinds, type DebuffFlags, poisonAt, takenAmp, ultCooldown, ultCost, rogueKnifeMul, rogueSteelMul, rogueStabAmp, rogueComboDebuff, rogueAmbushCrit } from '../data/skill-math'
 import { agonyBonus, canDetonate, contaminateBossRefund, contaminateCritChance, contaminateLeechShare, detonateDmg, detonateStacks, gamblerLuckyRes, paApplies, poisonPowerBonus, poisonTickTotal, shadowWardApplies } from '../data/thief-offmeta'
 import { applyDeathMarkState, applyMistDr, applyToxicOverheal, bloodFuryDmgMul, bloodFurySelfCost, counterDefBonusDmg, deathMarkEarlyPop, deathMarkEchoDmg, deathMarkNetHpDmg, flurryStabMul, luckyReprisalAction, mobsterFlurrySlashMul, physLeechMul, pickDeathMarkTarget, s3ShieldPierceOf, shieldCutMul, shouldRecordDeathMark, swordBreakTurnsOf, swordS1Cd, swordS3BreakTurns, swordTakenMul } from '../data/passive-battle'
 import { addCard, addMat, addXp, loseXp, persist, save, trialWin, ultMode } from '../save'
@@ -130,6 +130,11 @@ interface Mon {
   castRing?: Phaser.GameObjects.Ellipse // magic circle under the monster while it casts (charging)
   castSkill?: MonSkill // Q 2026-11-21: the strong magic skill being cast (picked + levelled at cast start), released next turn instead of the slam
   deathMark?: number; deathMarkDmg?: number // PoE Passive Death Mark: hero turns left · recorded non-DoT hero net HP dmg
+  mgShred?: number; mgShredTurns?: number; mgShredStacks?: number // Mage A2 มนต์ถดถอย: M.DEF shred
+  mgMdefCut?: number; mgMdefCutTurns?: number // Mage Superconduct row M.DEF shred
+  mgFlux?: number // Mage B2 Flux turns
+  mgPrimer?: MagePrimer | null; mgPrimerTurns?: number; mgPrimerLv?: number // Mage Skill 2 Primer
+  mgCondManaTurn?: number // fightTurns when Conductive crit Mana last triggered
   instanceId?: string // biome hazard target id
 }
 type Element = 'lightning' | 'fire' | 'ice' | 'arcane'
@@ -439,6 +444,7 @@ export class BattleScene extends Phaser.Scene {
     this.frenzy = 0; this.frenzyAt = 0; this.s3Cd = 0; this.s4Cd = 0; this.boomCd = 0; this.rampage = 0; this.rampageAuraStop(); this.swAwaken = 0; this.swWave = false; this.swAuraStop(); this.charges = 0; this.monkGrit = 0; this.asuraExhaust = 0; this.allies = []; this.allyTxt.clear(); this.chargeTxt = undefined
     this.s2 = this.job.id === 'novice' ? undefined : skill2Picked(s.jobTree, this.job.id); this.s2Cd = 0; this.s1Cd = 0; this.swGuard = 0
     this.buf = { guard: 0, blood: 0, hawk: 0, mshield: 0, renew: 0, bless: 0, dawnWis: 0, lootAtk: 0, lootCrit: 0 }; this.s2Count = 0
+    this.mgArcaneCharges = 0; this.mgFluxUsedThisTurn = false; this.mgOrbTurns = 0; this.mgFrostBomb = false; this.mgFusionCritMana = 0; this.mgTempestExtraHits = 0; this.mgInfernoAblazeMul = 1; this.mgSageSnakeUsed = false; this.mgActiveFusions = null
     this.hcVit = { n: 0, turns: 0, amt: 0, delta: {} } // v119 💪 Holy Cross VIT stacks
     this.dawnWisAmt = 0; this.dawnWisDelta = {}; this.dawnCount = 0; this.gc = null // v102 ☀️ แสงแตก · v108 🌄 hit counter · v111 ✨ pulses
     this.blessOn = false; this.blessDelta = undefined; this.kyrie = { hp: 0, hits: 0 } // v77 พรแสง
@@ -575,6 +581,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.st.mgWaveBarrier > 0) this.addShield(this.st.matk * this.st.mgWaveBarrier, true) // mage talent ลูกศิษย์น้ำแข็ง
     this.auraLeft = this.st.mgAura > 0 ? MAGE_PASSIVE.aura.turns : 0 // Mage core passive 🔮 ออร่าเวท: the buff restarts every wave
     if (this.auraLeft > 0) this.floatText(HERO_X, GROUND - 150, `🔮 ออร่าเวท +${Math.round(this.st.mgAura * 100)}%`, '#c9a8ff')
+    this.mgOrbTurns = 0; this.mgFrostBomb = false
     const waveDodge = this.st.waveDodge + staticDodgeCharges(this.st.mgStatic) // Thief talent: ม่านควัน + Mage passive ⚡ Static Mirage (stack)
     if (waveDodge > 0) this.dodgeCharges = Math.max(this.dodgeCharges, waveDodge)
     if (this.job.id === 'thief') { // P2'c th_t1a ก้าวเงา gauge · th_t1b เปิดฉากซุ่มโจมตี opener
@@ -607,7 +614,7 @@ export class BattleScene extends Phaser.Scene {
     else if (this.run.affix && def.ai === 'boss') spr.setTint(HARD.tint)
     const affix = (this.hard || this.run.affix) && def.ai === 'boss' ? this.lastAffix : undefined
     const m: Mon = { kind, def, spr, shadow, hp: def.hp, gauge: gauge ?? Phaser.Math.Between(0, 40), dead: false, slot, turns: 0, charging: false, summoned: false, burnStacks: 0, burnStackTurns: 0, chill: 0, frozen: false, burn: 0, burnTurns: 0, poison: 0, poisonDmg: 0, parry: false, ice: 0, iceChance: 0, iced: false, hell: 0, harvestMark: 0, huntMark: 0,
-      shield: 0, atkUp: 0, atkUpTurns: 0, phase: 0, speedMul: 1, dmgMul: 1, reflect: def.reflect ?? 0, absorb: def.absorb ?? 0, stored: 0, chargeEvery: def.chargeEvery ?? BATTLE.slamEvery, skills: def.skills ?? [], onHit: def.onHit, slamFx: def.slamFx, revived: false, weakTurns: 0, weakPct: 0, tauntTurns: 0, armorBrk: 0, blind: 0, exposed: 0, exposedPct: 0, wound: 0, woundTurns: 0, woundCut: 0, woundCutTurns: 0, dagger: 0, daggerTurns: 0, stabMark: 0, strip: 0, wet: 0, spBreak: 0, gore: 0, goreTurns: 0, deathMark: 0, deathMarkDmg: 0, affix, instanceId: `${kind}_${++this.monSeq}` }
+      shield: 0, atkUp: 0, atkUpTurns: 0, phase: 0, speedMul: 1, dmgMul: 1, reflect: def.reflect ?? 0, absorb: def.absorb ?? 0, stored: 0, chargeEvery: def.chargeEvery ?? BATTLE.slamEvery, skills: def.skills ?? [], onHit: def.onHit, slamFx: def.slamFx, revived: false, weakTurns: 0, weakPct: 0, tauntTurns: 0, armorBrk: 0, blind: 0, exposed: 0, exposedPct: 0, wound: 0, woundTurns: 0, woundCut: 0, woundCutTurns: 0, dagger: 0, daggerTurns: 0, stabMark: 0, strip: 0, wet: 0, spBreak: 0, gore: 0, goreTurns: 0, deathMark: 0, deathMarkDmg: 0, mgShred: 0, mgShredTurns: 0, mgShredStacks: 0, mgMdefCut: 0, mgMdefCutTurns: 0, mgFlux: 0, mgPrimer: null, mgPrimerTurns: 0, mgPrimerLv: 0, mgCondManaTurn: -1, affix, instanceId: `${kind}_${++this.monSeq}` }
     const hk = def.heroKit && resolveHeroKit(def.heroKit, { job: this.job.id, s2: this.s2?.id, job2: this.j2?.id })
     if (hk?.skills.length) { m.heroKit = hk; m.kit = newKitState(hk) }
     else if (big) m.mp = newManaPool() // Q 2026-11-23: bosses pay mana for active skills
@@ -1223,12 +1230,29 @@ export class BattleScene extends Phaser.Scene {
     if (this.relic === 'storm' && this.fightTurns % RELIC_RULES.storm.every === 0) { await this.lightningWrath(); if (!this.alive().length) return }
     // resource tick
     this.sageFireBoltsTurn = 0; this.sageFireNovaUsed = false
+    this.mgFluxUsedThisTurn = false; this.mgSageSnakeUsed = false
+    if (this.mgOrbTurns > 0) this.mgOrbTurns--
     if (this.job.resource === 'mana' && this.asuraExhaust <= 0) this.gainRes((this.st.resRegen * RES_RULES.manaPerTurnMul + Math.max(0, this.resMax() - this.res) * this.st.strManaMiss) * (1 - this.st.resRegenCut)) // + 💪 กายสู่เวท missing-Mana share (+ 🎓 Soul Change)
     this.overflow = this.st.mgOverflow > 0 && this.job.resource === 'mana' && this.res >= this.resMax() * 0.9 // mage talent พลังล้น
     this.auraNow = this.auraLeft > 0 ? this.st.mgAura : 0; if (this.auraLeft > 0) this.auraLeft-- // Mage core passive 🔮 ออร่าเวท: this turn's bonus, then one turn used up
     if (this.alive().length && (await this.procs('turn')) + (await this.procs('every2')) > 0) { await this.wait(160); if (!this.alive().length) return } // พร v2: every-turn cards
     if (this.job.resource === 'energy') this.res = Math.min(this.resMax(), this.res + (RES_RULES.energyPerTurn + this.st.arTurnRes) * (1 - this.st.resRegenCut))
     if (this.job.resource === 'rage' && this.st.j2RageTurn > 0) this.gainRage(this.st.j2RageTurn * (this.ignorePainTurns > 0 ? 2 : 1))
+    if (this.mgFrostBomb && this.alive().length) {
+      this.mgFrostBomb = false
+      this.callout('💎 ไทม์บอมบ์น้ำแข็ง!', W / 2, 170, '#9fe3ff')
+      playPfx(this, 'frostNova', 700, GROUND, { scale: 1.4, speed: 1.5 })
+      this.burst(700, GROUND - 20, 0x9fe3ff, 26, 260)
+      for (const m of [...this.alive()]) {
+        this.withSrc('other', () => this.strike(m, S2N.frostStarMul, true, '#9fe3ff'))
+        if (m.dead) continue
+        if (m.def.ai === 'boss') m.gauge -= S2N.frostStarPush
+        else if (!m.frozen) { m.frozen = true; this.freezeCount++; this.floatText(m.spr.x, m.spr.y - m.spr.displayHeight - 20, 'แช่แข็ง!', '#9fe3ff') }
+        this.dotIcon(m)
+      }
+      this.addShield(this.st.matk * S2N.frostStarShield)
+      if (!this.alive().length || this.hp <= 0) return
+    }
     const chantDone = this.casts.length > 0 && castUsesTurn(this.j2?.id) // v78: a Mage / Sage chant landing IS this turn's action (Wizard: free)
     if (this.casts.length) { await this.releaseCasts(); if (!this.alive().length || this.hp <= 0) return } // 🔮 last turn's chant goes off (before the silence check)
     await this.skill2Turn()
@@ -1326,6 +1350,15 @@ export class BattleScene extends Phaser.Scene {
   private zapCount = 0 // lightning hits this run (ประจุสะสม)
   private zapTurn = new Map<Mon, number>() // storm set: hits per target this turn
   private emergencyUsed = false
+  private mgArcaneCharges = 0 // Mage B3 จังหวะเวท charges (0..tempoNeed)
+  private mgFluxUsedThisTurn = false // Mage B2 Flux burst 1/turn cap
+  private mgOrbTurns = 0 // Mage S2 mg_orb ★ hovering lightning orb turns left
+  private mgFrostBomb = false // Mage S2 mg_frostbomb ★ delayed crystal bomb armed
+  private mgFusionCritMana = 0 // Tempest Overcharge: Mana per lightning crit during this cast
+  private mgTempestExtraHits = 0 // Tempest Overcharge: +2 hits on lightning Ult
+  private mgInfernoAblazeMul = 1 // Inferno Overcharge: +35% Ablaze dmg during fire Ult
+  private mgSageSnakeUsed = false // Sage A4 inheritance full-value 1/turn cap
+  private mgActiveFusions: Map<Mon, MageFusionResult> | null = null
   private mdLast = { shock: -Infinity, nova: -Infinity } // Mage passives (docs/passive_mage_3.md): hero turn each internal cooldown last fired
   private auraLeft = 0 // Mage core passive 🔮 ออร่าเวท: hero turns of the buff left this wave
   private auraNow = 0 // ...and the damage bonus active on the current hero turn (0 when it ran out)
@@ -1382,7 +1415,7 @@ export class BattleScene extends Phaser.Scene {
     this.burst(m.spr.x, m.spr.y - 20, 0xff7038, 22, 260)
     this.shake(140, 0.008)
     sfx.slam()
-    const dmg = ablazeBlastDmg(m.def.hp, this.st.matk, m.def.ai === 'boss')
+    const dmg = Math.round(ablazeBlastDmg(m.def.hp, this.st.matk, m.def.ai === 'boss') * this.mgInfernoAblazeMul)
     for (const o of [...this.alive()]) {
       o.hp = Math.max(0, o.hp - dmg)
       this.floatText(o.spr.x, o.spr.y - o.spr.displayHeight - 16, `🔥 -${dmg}`, '#ff9457')
@@ -1541,6 +1574,10 @@ export class BattleScene extends Phaser.Scene {
     if (this.j2) mul *= j2m
     const brittle = Math.max(this.st.brittle, this.px('vsChill')) // tree: ice "เปราะ" · card เปราะน้ำแข็ง + gear/cards (the higher one)
     if (m.chill > 0 && brittle > 0) mul *= 1 + brittle
+    if (magic && m.mgPrimer === 'frost' && (m.mgPrimerTurns ?? 0) > 0) mul *= 1 + S2N.frostExp(m.mgPrimerLv ?? 0) // ❄️ Frost Exposure
+    const activeFus = magic && !this.isProcHit() ? this.mgActiveFusions?.get(m) : undefined
+    if (activeFus && activeFus.ultHitMul > 1) mul *= activeFus.ultHitMul // 3×3 Fusion Ult hit multiplier
+    const fusPierce = activeFus ? activeFus.mdefPierce : 0
     if (this.ultFiring && m.charging && this.st.arUltBreak > 0) mul *= 1 + this.st.arUltBreak // archer tree/talent: ult vs a charging boss
     if (this.st.arLowHpBonus > 0 && m.hp < m.def.hp * 0.5) mul *= 1 + this.st.arLowHpBonus // archer talent เก็บตัวเปราะ r2
     if (crit && this.st.arCritRes > 0 && this.job.resource === 'energy') this.res = Math.min(this.resMax(), this.res + this.st.arCritRes) // archer talent ลมหายใจนักล่า
@@ -1553,7 +1590,9 @@ export class BattleScene extends Phaser.Scene {
     const awPierce = !magic && this.st.j3Rn > 0 && (this.awakenTurns > 0 || this.stampedeFiring) ? this.st.j2Spiral : 0
     const sunder = (m.sunderTurns ?? 0) > 0 ? Math.max(0, 1 - (m.sunder ?? 0)) : 1
     if (!magic) r.dmg = m.def.def ? Math.max(1, Math.round(afterDef(r.dmg, m.def.def * (1 - Math.min(1, pierce + up + awPierce)) * Math.max(0, 1 - this.st.physPen) * sunder * (m.armorBrk > 0 ? 1 - KIT2.mobster.armorBrk : 1) * (m.strip > 0 ? 1 - rogueStripCut(this.st.j2StripPlus) : 1) * (this.job.id === 'thief' ? 1 - poisonDefCut(m.poison) : 1)))) : r.dmg // crits face DEF too (Q 2026-11-19) · Mobster เกราะแตก · Ranger j2Spiral · physPen · void_sunder
-    if (magic && m.def.mdef) r.dmg = Math.max(1, Math.round(r.dmg * (1 - m.def.mdef * (1 - Math.min(1, pierce + up)) * Math.max(0, 1 - this.st.magPen) * sunder))) // D6+ stat monsters: WIS M.DEF · magPen · void_sunder
+    const mgShredMul = (m.mgShredTurns ?? 0) > 0 && (m.mgShredStacks ?? 0) > 0 ? Math.max(0, 1 - (m.mgShred ?? 0) * (m.mgShredStacks ?? 0)) : 1
+    const mgCutMul = (m.mgMdefCutTurns ?? 0) > 0 ? Math.max(0, 1 - (m.mgMdefCut ?? 0)) : 1
+    if (magic && m.def.mdef) r.dmg = Math.max(1, Math.round(r.dmg * (1 - m.def.mdef * (1 - Math.min(1, pierce + up + fusPierce)) * Math.max(0, 1 - this.st.magPen) * sunder * mgShredMul * mgCutMul))) // D6+ stat monsters: WIS M.DEF · magPen · void_sunder · Mage shred/Superconduct
     if (r.crit && m.def.statDef?.critDR) r.dmg = Math.max(1, Math.round(r.dmg * Math.max(1 / (this.st.critMul || 1), 1 - m.def.statDef.critDR))) // LUK crit DR, never below a normal hit
     if (m.def.toxicSkin) { // venomqueen Toxic Skin: crit bonus halved, -5% damage
       const T = BATTLE.toxicSkin, cm = this.st.critMul || 1
@@ -1640,6 +1679,13 @@ export class BattleScene extends Phaser.Scene {
     if (this.st.lightChargeLv > 0 && this.lightningHitting) {
       if (this.lightChargeStacks >= 5) this.lightChargeStacks = 0
       else this.lightChargeStacks++
+    }
+    if (magic && r.crit && m.mgPrimer === 'conductive' && (m.mgPrimerTurns ?? 0) > 0 && m.mgCondManaTurn !== this.fightTurns) {
+      m.mgCondManaTurn = this.fightTurns
+      this.gainRes(S2N.orbCritMana)
+    }
+    if (magic && r.crit && this.lightningHitting && this.mgFusionCritMana > 0) {
+      this.gainRes(this.mgFusionCritMana)
     }
     return r.dmg
   }
@@ -1949,6 +1995,7 @@ export class BattleScene extends Phaser.Scene {
       const V = P.varA
       await this.stormGust(k, { hits: V.hits + (heirOn(V.branch) ? V.heirHits : 0), vsChill: V.vsChill })
     }
+    this.fireHoverOrbZap()
     this.amplify()
   }
   /** 🌌 Mystical Amplification: a landed big spell leaves + magic damage for the next hero turns (+1: this turn's tick). */
@@ -3468,11 +3515,18 @@ export class BattleScene extends Phaser.Scene {
     const Z = KIT2.wizard, el = this.element
     const amp = 1 + this.st.mgUltAmp + (el === 'lightning' ? this.st.mgLightAmp : el === 'fire' ? this.st.mgFireAmp : el === 'ice' ? this.st.mgIceAmp : 0)
     const dbl = this.st.mgDoubleCast > 0
-    for (let c = 0; c < (dbl ? 2 : 1) && this.alive().length; c++) await this.wizBlast(el, h2 * amp * (dbl ? this.st.mgDoubleCast : 1))
-    this.addShield(this.st.matk * (MAGE_SPELL.barrier + (el === 'ice' ? this.st.iceBarrier : 0)) * p2 * (el === 'ice' ? Z.iceBarrier : 1) * (1 - this.st.mgBarrierCut))
+    const { fusions, barrierAdd } = this.beginMageFusion(el, this.alive())
+    try {
+      for (let c = 0; c < (dbl ? 2 : 1) && this.alive().length; c++) await this.wizBlast(el, h2 * amp * (dbl ? this.st.mgDoubleCast : 1))
+      this.addShield(this.st.matk * (MAGE_SPELL.barrier + (el === 'ice' ? this.st.iceBarrier : 0)) * p2 * (el === 'ice' ? Z.iceBarrier : 1) * (1 + barrierAdd) * (1 - this.st.mgBarrierCut))
+      this.finishMageFusion(fusions, h2 * amp)
+    } finally {
+      this.clearMageFusionState()
+    }
     if (this.st.mgUltMana > 0) this.res = Math.min(this.resMax(), this.res + this.st.mgUltMana)
     if (this.st.j3Hw > 0) await this.gravitation(h2) // 🌌 High Wizard: Gravitation Field (+ Amplify)
     if (this.st.elemWheel > 0) this.wheelElement(el)
+    this.fireHoverOrbZap()
   }
   /** Elements this run can pick: Sage / Professor skip ✨ Arcane (their perks are 🔥⚡❄️). */
   private runElements() { return (Object.keys(ELEMENTS) as Element[]).filter((e) => this.j2?.id !== 'sage' || e !== 'arcane') }
@@ -3498,7 +3552,14 @@ export class BattleScene extends Phaser.Scene {
         playPfx(this, 'fireball', t.spr.x, t.spr.y - 30, { scale: 1.3, speed: 1.8 })
         this.burst(t.spr.x, t.spr.y - 30, 0xff8c42, 16, 220)
         this.strike(t, (Z.meteorMul + this.st.j2MeteorMul) * pow, true, '#ff8c42')
-        if (!t.dead) { t.burnStacks = Math.min(this.burnMax(), t.burnStacks + Z.meteorBurn + this.st.mgFireStack); t.burnStackTurns = 3; this.dotIcon(t) }
+        if (!t.dead) {
+          const fus = this.mgActiveFusions?.get(t)
+          const bMul = fus?.burnStackMul ?? 1
+          t.burnStacks = Math.min(this.burnMax(), t.burnStacks + (Z.meteorBurn + this.st.mgFireStack) * bMul)
+          t.burnStackTurns = Math.max(3, fus?.refreshBurnTurns ?? 0)
+          this.dotIcon(t)
+          if (fus?.id === 'inferno_overcharge') this.tryAblazeDetonate(t)
+        }
       }
       return
     }
@@ -3516,7 +3577,7 @@ export class BattleScene extends Phaser.Scene {
     this.callout('⚡ Lord of Vermilion!', W / 2, 170)
     playPfx(this, 'thunderclap', 700, GROUND, { scale: 1.5, speed: 1.4 })
     this.zapTurn.clear()
-    for (let h = 0; h < Z.lovHits + this.st.j2LovHits; h++) {
+    for (let h = 0; h < Z.lovHits + this.st.j2LovHits + this.mgTempestExtraHits; h++) {
       this.cameras.main.flash(80, 200, 230, 255)
       for (const m of this.alive()) {
         playPfx(this, 'zapBolt', m.spr.x, GROUND, { scale: 1.15, speed: 1.4, flip: h % 2 === 1 })
@@ -3559,7 +3620,7 @@ export class BattleScene extends Phaser.Scene {
             playPfx(this, 'fireball', t.spr.x, t.spr.y - t.spr.displayHeight * 0.4, { scale: 1.1, speed: 1.6 })
             dealt = this.withSrc('other', () => this.strike(t, boltMul, true, '#ff8c42'))
           }
-          if (dealt > 0) { autoHit = true; this.profApply(t, el) } // 🎓 Auto Spell marks / reacts
+          if (dealt > 0) { autoHit = true; this.profApply(t, el); this.applyMageS1Inherit(t) } // 🎓 Auto Spell marks / reacts + Mage S1 inheritance
           if (t.dead) continue
           if (el === 'fire') { t.burnStacks = Math.min(this.burnMax(), t.burnStacks + 1); t.burnStackTurns = 3 }
           else if (el === 'ice') { t.chill = Math.max(t.chill, 1); if (!t.charging) t.spr.setTint(0x9fe3ff) }
@@ -3567,6 +3628,7 @@ export class BattleScene extends Phaser.Scene {
         }
       }
       if (swingHit || autoHit) this.sageElementalPerks(target, hitMul, endowed)
+      if (autoHit) this.fireHoverOrbZap()
     } finally {
       this.lsMul = prevLs
       this.autoSpelling = false
@@ -3944,14 +4006,15 @@ export class BattleScene extends Phaser.Scene {
     const spellCap = this.j2?.id === 'sage' ? CRIT_RULES.sageSpellCap : C.spellCrit
     const burnBonus = target && target.burnStacks > 0 ? this.st.j2FireCrit : 0
     const iceBonus = target && (target.chill > 0 || target.frozen) ? (this.st.j2IcePerk > 0 ? KIT2.sage.perk.iceCritBonus : 0) + this.st.j2IceCrit : 0
+    const condCrit = magic && target && target.mgPrimer === 'conductive' && (target.mgPrimerTurns ?? 0) > 0 ? S2N.orbCrit(target.mgPrimerLv ?? 0) : 0
     const chargeCrit = (magic || this.isProcHit()) && this.st.lightChargeLv > 0 && this.lightChargeStacks > 0 ? this.lightChargeStacks * (0.02 + this.st.lightChargeLv * 0.01) : 0
-    if (this.isProcHit()) return Math.min(spellCap, this.st.spellCrit + burnBonus + iceBonus + chargeCrit)
+    if (this.isProcHit()) return Math.min(spellCap, this.st.spellCrit + burnBonus + iceBonus + condCrit + chargeCrit)
     if (this.isSkillHit()) {
       const skillCrit = this.st.skillCrit + this.kitSkillCritAdd + (this.inShroud() ? S2N.smokeSkillCrit : 0) + (this.src === 'ult' && !magic && this.job.id === 'thief' ? thiefUltCritAdd(this.st) : 0) // P2'b Shroud · P2'c thief_u1 / th_t3a Ult-only skillCrit (still under C.skillCrit)
       if (skillCrit <= 0) return 0 // Q 2026-11-19: any skill (physical or magic) needs skillCrit to crit at all (spellCrit / talent / buff bonuses ride on top of it)
-      return Math.min(C.skillCrit, skillCrit + sc + iceBonus + (magic ? this.st.spellCrit + chargeCrit : (this.st.crit + physAdd) * CRIT_RULES.skillFromCrit))
+      return Math.min(C.skillCrit, skillCrit + sc + iceBonus + (magic ? this.st.spellCrit + condCrit + chargeCrit : (this.st.crit + physAdd) * CRIT_RULES.skillFromCrit))
     }
-    return magic ? Math.min(spellCap, this.st.spellCrit + burnBonus + iceBonus + chargeCrit) : Math.min(C.crit, this.st.crit + physAdd + sc)
+    return magic ? Math.min(spellCap, this.st.spellCrit + burnBonus + iceBonus + condCrit + chargeCrit) : Math.min(C.crit, this.st.crit + physAdd + sc)
   }
   /** Share of the crit bonus a skill hit keeps (admin: same `crit.<class>.<slot>` number; 1 = full). Sure crits and element procs always keep all of it. */
   private critPow() {
@@ -4418,7 +4481,6 @@ export class BattleScene extends Phaser.Scene {
     if (!mayCast(!this.autoUlt, this.book.s2)) return // v86: manual mode waits for the booking
     if (this.res < k.cost) return
     if (this.smashQueued && this.smashCdLeft <= 0 && this.res - k.cost < this.ultCost()) return // keep Mana for the booked ult
-    if (k.id === 'mg_mshield' && B.mshield > 0) return
     if (k.id === 'cl_renew' && B.renew > 0) return // M4: renew also hits now, so it casts at full HP too
     if (k.id === 'sw_guard' && B.guard > 0) return
     if (k.id === 'cl_bless' && B.bless > 0) return
@@ -4433,7 +4495,6 @@ export class BattleScene extends Phaser.Scene {
     const lv = this.st.s2Lv, star = this.st.s2Star > 0, B = this.buf
     this.floatText(HERO_X, GROUND - 160, `${k.icon} ${k.name}`, '#7fd7ff')
     const front = () => this.front()[0]
-    const bossFirst = () => this.bossTarget() ?? this.alive().sort((x, y) => y.hp - x.hp)[0]
     switch (k.id) {
       case 'sw_guard': B.guard = S2N.guardTurns(star); this.ctrCharges = Math.max(this.ctrCharges, S2N.guardCounters(star)); this.addShield(this.st.maxHp * S2N.guardShield(star), true); this.heroRig.setGuardAura(true); skill2AuraFx(this, 'sw_guard', HERO_X, GROUND); this.floatText(HERO_X, GROUND - 100, '🛡️ ตั้งการ์ด + โล่', '#9fe3ff'); break
       case 'sw_blood': B.blood = S2N.bloodTurns; skill2AuraFx(this, 'sw_blood', HERO_X, GROUND); break
@@ -4469,31 +4530,71 @@ export class BattleScene extends Phaser.Scene {
       case 'ar_trap':
         for (const m of star ? this.alive() : [front()].filter(Boolean) as Mon[]) { this.strike(m, S2N.trapMul); if (this.st.arPoisonS2 > 0) this.addPoison(m, KIT.archerTree.poisonArrowStacks); m.gauge -= S2N.trapPush(lv); this.floatText(m.spr.x, m.spr.y - m.spr.displayHeight - 20, '🕳️', '#c9c9d6'); snareTrapFx(this, m.spr.x, GROUND) }
         break
-      case 'mg_mshield':
-        B.mshield = S2N.mshieldTurns(star)
-        playPfx(this, 'runeCircle', HERO_X, GROUND, { scale: 1.2, speed: 1.5 })
-        this.floatText(HERO_X, GROUND - 100, '🔷 Mana Shield', '#5aa0ff')
+      case 'mg_cinder': {
+        const hasBoss = this.alive().some((x) => x.def.ai === 'boss' || !!x.def.mini)
+        const tgts = this.front().slice(0, hasBoss ? 3 : 2)
+        playPfx(this, 'fireTornado', 700, GROUND, { scale: 1.25, speed: 1.5 })
+        this.burst(680, GROUND - 20, 0xff8c42, 24, 240)
+        for (const m of tgts) {
+          playPfx(this, 'fireball', m.spr.x, m.spr.y - m.spr.displayHeight * 0.4, { scale: 1.15, speed: 1.6 })
+          this.strike(m, S2N.cinderMul(lv), true, '#ff8c42')
+          if (m.dead) continue
+          m.burnStacks = Math.min(this.burnMax(), m.burnStacks + S2N.cinderBurn)
+          m.burnStackTurns = Math.max(m.burnStackTurns, 3)
+          this.applyMagePrimer(m, 'ember', lv)
+          this.tryAblazeDetonate(m)
+        }
+        if (star) {
+          for (const m of tgts) {
+            if (m.dead || m.burnStacks < S2N.cinderStarAt) continue
+            this.floatText(m.spr.x, m.spr.y - m.spr.displayHeight - 36, '☄️ เพลิงจุดชนวน!', '#ff7a3c')
+            this.withSrc('other', () => this.strike(m, S2N.cinderStarMul, true, '#ff7a3c'))
+            for (const o of this.alive()) if (o !== m) {
+              o.burnStacks = Math.min(this.burnMax(), o.burnStacks + S2N.cinderStarSpread)
+              o.burnStackTurns = Math.max(o.burnStackTurns, 3)
+              this.dotIcon(o)
+            }
+          }
+        }
+        await this.wait(BATTLE.stepMs * 0.3)
         break
-      case 'mg_nova':
+      }
+      case 'mg_orb': {
+        const pickOrb = () => this.bossTarget() ?? this.alive().find((x) => x.charging) ?? this.alive().sort((x, y) => y.hp - x.hp)[0]
+        let t = pickOrb()
+        for (let i = 0; i < S2N.orbHits; i++) {
+          if (!t || t.dead) { t = pickOrb(); if (!t) break }
+          const m = t
+          playPfx(this, 'zapBolt', m.spr.x, GROUND, { scale: 1.15, speed: 1.7, flip: i % 2 === 1 })
+          this.withLightning(() => this.strike(m, S2N.orbMul(lv), true, '#ffe94a'))
+          if (!m.dead) this.applyMagePrimer(m, 'conductive', lv)
+          await this.wait(70)
+        }
+        if (star) {
+          this.mgOrbTurns = S2N.orbStarTurns
+          this.floatText(HERO_X, GROUND - 155, `🌀 พายุประจุ ${S2N.orbStarTurns} เทิร์น`, '#ffe94a')
+        }
+        break
+      }
+      case 'mg_frostbomb': {
         playPfx(this, 'frostNova', 700, GROUND, { scale: 1.3, speed: 1.4 })
         this.burst(700, GROUND - 20, 0x9fe3ff, 30, 300)
         for (const m of this.alive()) {
           playPfx(this, 'iceSpikes', m.spr.x, GROUND, { scale: 1.1, speed: 1.6 })
-          this.strike(m, S2N.novaMul(lv), true, '#9fe3ff')
+          this.strike(m, S2N.frostMul(lv), true, '#9fe3ff')
           if (m.dead) continue
-          m.chill = Math.max(m.chill, S2N.novaChill(star)); if (star) m.gauge -= S2N.novaPush
-          if (!m.charging) m.spr.setTint(0x9fe3ff); this.dotIcon(m)
+          m.chill = Math.max(m.chill, S2N.frostChill)
+          if (m.def.ai === 'boss') m.gauge -= S2N.frostPush
+          if (!m.charging) m.spr.setTint(0x9fe3ff)
+          this.applyMagePrimer(m, 'frost', lv)
+        }
+        this.steady = true
+        this.floatText(HERO_X, GROUND - 140, '🧘 Steady Cast!', '#9fe3ff')
+        if (star) {
+          this.mgFrostBomb = true
+          this.floatText(700, GROUND - 140, '💎 ผลึกหน่วงเวลา!', '#9fe3ff')
         }
         await this.wait(BATTLE.stepMs * 0.3)
-        break
-      case 'mg_arcane': {
-        let t = bossFirst()
-        for (let i = 0; i < S2N.arcaneHits(star); i++) {
-          if (!t || t.dead) { t = bossFirst(); if (!t) break }
-          const m = t
-          playPfx(this, 'arcaneMissiles', m.spr.x, GROUND, { scale: 1.2, speed: 1.7 })
-          await this.shoot(m, 0xc9a8ff, () => this.strike(m, S2N.arcaneMul(lv), true, '#c9a8ff'))
-        }
         break
       }
       case 'cl_renew': B.renew = S2N.renewTurns(star); this.burst(HERO_X, GROUND - 40, 0x6fd08c, 14, 160); break
@@ -4566,7 +4667,7 @@ export class BattleScene extends Phaser.Scene {
         }
         break
       case 'mage':
-        await this.mageFire(pow + this.auraNow, mageAutoMul(this.st, this.j2?.id === 'wizard' ? MAGE_SPELL.autoMul : MAGE_CAST.fireMul)) // 2026-11-13: 90% M.ATK : 10% P.ATK · v85: instant for every Mage (Sage uses Passive Skill 1 inside basicAttack)
+        await this.mageArcaneS1(pow + this.auraNow)
         break
       case 'cleric':
         if (this.hp < this.st.maxHp * (KIT.clericHealBelow - this.st.healAt)) { this.skillHeal(this.st.matk * CLERIC_KIT.heal * pow); playPfx(this, 'healRing', HERO_X, GROUND, { scale: 1, speed: 1.6 }) }
@@ -4591,18 +4692,163 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  /** ลูกไฟระเบิด: fire on every monster at `mul` x Pm (Mage / Wizard). */
-  private async mageFire(pow: number, mul: number) {
-    playPfx(this, 'fireTornado', 700, GROUND, { scale: 1.4, speed: 1.4 })
-    this.burst(700, GROUND - 30, 0xff8c42, 30, 300)
-    for (const m of this.front()) {
-      playPfx(this, 'fireball', m.spr.x, m.spr.y - m.spr.displayHeight * 0.4, { scale: 1.2, speed: 1.6 })
-      this.strike(m, mul * pow * (this.overflow ? this.st.mgOverflow : 1), true, '#ff8c42')
-      if (this.st.mgHex > 0 && !m.dead) { m.weakPct = Math.max(m.weakTurns > 0 ? m.weakPct : 0, this.st.mgHex); m.weakTurns = Math.max(m.weakTurns, MAGE_PASSIVE.hex.turns); this.dotIcon(m) } // Mage core passive 🕯️ มนต์ถดถอย: its hits weaken (the stronger / longer one wins, never stacks)
-      if (this.st.burnDps > 0 && !m.dead) { m.burn = this.st.burnDps; m.burnTurns = 3; this.dotIcon(m) }
-      if (this.st.autoBurn > 0 && this.element === 'fire' && !m.dead) { m.burnStacks = Math.min(this.burnMax(), m.burnStacks + this.st.autoBurn); m.burnStackTurns = 3; this.dotIcon(m) } // tree
+  /** Count distinct Mage-relevant debuffs on a monster (Branch A3/A4 cap = 4). */
+  private mageDebuffKinds(m: Mon): number {
+    let k = 0
+    if (m.weakTurns > 0) k++
+    if ((m.mgShredTurns ?? 0) > 0 && (m.mgShredStacks ?? 0) > 0) k++
+    if (m.burnStacks > 0 || m.burnTurns > 0 || m.hell > 0) k++
+    if (m.chill > 0 || m.frozen) k++
+    if (m.poison > 0) k++
+    if (m.armorBrk > 0 || (m.sunderTurns ?? 0) > 0 || (m.mgMdefCutTurns ?? 0) > 0) k++
+    if (m.blind > 0) k++
+    if ((m.mgPrimerTurns ?? 0) > 0 && !!m.mgPrimer) k++
+    if ((m.mgFlux ?? 0) > 0) k++
+    return k
+  }
+  /** Apply Skill 2 elemental Primer on a monster (+ Professor mark synergy). */
+  private applyMagePrimer(m: Mon, primer: MagePrimer, lv: number) {
+    if (m.dead) return
+    m.mgPrimer = primer
+    m.mgPrimerTurns = primer === 'ember' ? S2N.cinderPrimerTurns : primer === 'conductive' ? S2N.orbPrimerTurns : S2N.frostPrimerTurns
+    m.mgPrimerLv = lv
+    this.dotIcon(m)
+    if (this.st.j3Pf > 0) {
+      const el: ProfMark = primer === 'ember' ? 'fire' : primer === 'conductive' ? 'lightning' : 'ice'
+      this.profApply(m, el)
     }
-    await this.wait(BATTLE.stepMs * 0.6)
+  }
+  /** Free lightning zap when mg_orb ★ hovering orb is active. */
+  private fireHoverOrbZap() {
+    if (this.mgOrbTurns <= 0 || this.hp <= 0 || !this.alive().length) return
+    const t = this.bossTarget() ?? this.alive().find((x) => x.charging) ?? this.front()[0]
+    if (!t) return
+    playPfx(this, 'zapBolt', t.spr.x, GROUND, { scale: 1.05, speed: 1.8 })
+    this.withLightning(() => this.withSrc('other', () => this.strike(t, S2N.orbStarZapMul, true, '#ffe94a')))
+  }
+  /** Sage Auto Spell inheritance of Mage Skill 1 Branch A / Branch B (§3.4). */
+  private applyMageS1Inherit(t: Mon) {
+    if (t.dead || this.hp <= 0) return
+    const fullSnake = this.st.mgS1SnakeStar > 0 && !this.mgSageSnakeUsed
+    if (fullSnake) this.mgSageSnakeUsed = true
+    const share = fullSnake ? 1 : MAGE_S1.sageInheritShare
+    if (this.st.mgS1Mana > 0) {
+      const vip = t.def.ai === 'boss' || t.charging
+      this.gainRes(this.st.mgS1Mana * share * (vip ? 1 + MAGE_S1.manaBossBonus : 1))
+    }
+    if (!t.dead && (this.st.mgHex > 0 || this.st.mgShred > 0)) {
+      if (this.st.mgHex > 0) { t.weakPct = Math.max(t.weakTurns > 0 ? t.weakPct : 0, this.st.mgHex * share); t.weakTurns = Math.max(t.weakTurns, MAGE_PASSIVE.hex.turns) }
+      if (this.st.mgShred > 0) { t.mgShred = Math.max(t.mgShred ?? 0, this.st.mgShred * share); t.mgShredStacks = Math.min(MAGE_S1.shredMaxStacks, (t.mgShredStacks ?? 0) + 1); t.mgShredTurns = MAGE_S1.shredTurns }
+      this.dotIcon(t)
+    }
+    if (this.st.mgS1Fork > 0) {
+      const adj = this.alive().filter((o) => o !== t)
+      if (adj.length) this.withSrc('other', () => this.strike(adj[0], (KIT2.sage.autoMul + this.st.j2AutoMul) * this.st.mgS1Fork, true, '#9fe3ff'))
+    }
+    if (!t.dead && this.st.mgS1Flux > 0) {
+      if ((t.mgFlux ?? 0) > 0 && !this.mgFluxUsedThisTurn) {
+        this.mgFluxUsedThisTurn = true
+        t.mgFlux = MAGE_S1.fluxTurns
+        this.floatText(t.spr.x, t.spr.y - t.spr.displayHeight - 36, '🌀 Flux Burst!', '#c9a8ff')
+        for (const o of [...this.alive()]) this.withSrc('other', () => this.strike(o, this.st.mgS1Flux, true, '#c9a8ff'))
+      } else {
+        t.mgFlux = MAGE_S1.fluxTurns
+        this.dotIcon(t)
+      }
+    }
+  }
+  /** ✨ ศรมนต์ (Arcane Barrage): 3+ instant bolts, priority boss > charging > front, with Branch A & Branch B. */
+  private async mageArcaneS1(pow: number) {
+    const tempoEmpowered = this.st.mgS1Tempo > 0 && this.mgArcaneCharges >= MAGE_S1.tempoNeed
+    if (tempoEmpowered) {
+      this.mgArcaneCharges = 0
+      if (this.s2Cd > 0) this.s2Cd = Math.max(0, this.s2Cd - MAGE_S1.tempoS2CdCut)
+      this.floatText(HERO_X, GROUND - 155, `⏩ จังหวะเวท! +${MAGE_S1.tempoExtraBolts} ดอก`, '#ffe08a')
+    }
+    const bolts = mageS1BoltCount(this.st, tempoEmpowered)
+    const tempoAmp = tempoEmpowered ? 1 + this.st.mgS1Tempo : 1
+    const baseMul = mageAutoMul(this.st, MAGE_S1.boltMul) * pow * (this.overflow ? this.st.mgOverflow : 1) * tempoAmp
+    const pickPriority = () => this.bossTarget() ?? this.alive().find((x) => x.charging) ?? this.front()[0]
+    const hitMons = new Set<Mon>()
+    let lastTarget: Mon | undefined
+    const boltColor = this.st.mgS1Starfall > 0 ? 0xffd27a : this.st.mgS1Mana > 0 ? 0x4ee2c0 : 0xb48aff
+    const txtColor = this.st.mgS1Starfall > 0 ? '#ffd27a' : this.st.mgS1Mana > 0 ? '#4ee2c0' : '#c9a8ff'
+    for (let b = 0; b < bolts; b++) {
+      const live = this.alive()
+      if (!live.length) break
+      const t = this.st.mgS1Starfall > 0 ? live[b % live.length] : pickPriority()
+      if (!t) break
+      lastTarget = t
+      const debuffMul = 1 + mageS1DebuffAmp(this.st, this.mageDebuffKinds(t))
+      await this.shoot(t, boltColor, () => {
+        const dmg = this.strike(t, baseMul * debuffMul, true, txtColor)
+        if (dmg <= 0) return
+        hitMons.add(t)
+        if (this.st.mgS1Mana > 0) {
+          const vip = t.def.ai === 'boss' || t.charging
+          this.gainRes(this.st.mgS1Mana * (vip ? 1 + MAGE_S1.manaBossBonus : 1))
+        }
+        if (!t.dead && (this.st.mgHex > 0 || this.st.mgShred > 0)) {
+          if (this.st.mgHex > 0) { t.weakPct = Math.max(t.weakTurns > 0 ? t.weakPct : 0, this.st.mgHex); t.weakTurns = Math.max(t.weakTurns, MAGE_PASSIVE.hex.turns) }
+          if (this.st.mgShred > 0) { t.mgShred = Math.max(t.mgShred ?? 0, this.st.mgShred); t.mgShredStacks = Math.min(MAGE_S1.shredMaxStacks, (t.mgShredStacks ?? 0) + 1); t.mgShredTurns = MAGE_S1.shredTurns }
+          this.dotIcon(t)
+        }
+        if (!t.dead && this.st.burnDps > 0) { t.burn = this.st.burnDps; t.burnTurns = 3; this.dotIcon(t) }
+        if (!t.dead && this.st.autoBurn > 0 && this.element === 'fire') { t.burnStacks = Math.min(this.burnMax(), t.burnStacks + this.st.autoBurn); t.burnStackTurns = 3; this.dotIcon(t); this.tryAblazeDetonate(t) }
+        if (this.st.mgS1Fork > 0) {
+          const adj = this.alive().filter((o) => o !== t)
+          if (adj.length) {
+            const fm = adj[0]
+            hitMons.add(fm)
+            this.withSrc('other', () => this.strike(fm, baseMul * debuffMul * this.st.mgS1Fork, true, '#9fe3ff'))
+          }
+        }
+        if (!t.dead && this.st.mgS1Flux > 0) {
+          if ((t.mgFlux ?? 0) > 0 && !this.mgFluxUsedThisTurn) {
+            this.mgFluxUsedThisTurn = true
+            t.mgFlux = MAGE_S1.fluxTurns
+            this.floatText(t.spr.x, t.spr.y - t.spr.displayHeight - 36, '🌀 Flux Burst!', '#c9a8ff')
+            for (const o of [...this.alive()]) {
+              hitMons.add(o)
+              this.withSrc('other', () => this.strike(o, this.st.mgS1Flux, true, '#c9a8ff'))
+            }
+          } else {
+            t.mgFlux = MAGE_S1.fluxTurns
+            this.dotIcon(t)
+          }
+        }
+        if (this.st.mgS1Starfall > 0 && this.lastCrit) {
+          for (const o of this.alive().filter((x) => x !== t).slice(0, 2)) {
+            hitMons.add(o)
+            this.withSrc('other', () => this.strike(o, MAGE_S1.starfallShockMul, true, '#ffd27a'))
+          }
+        }
+      })
+    }
+    if (this.st.mgS1CastPush > 0) {
+      const push = Math.round(this.st.mgS1CastPush)
+      for (const hm of hitMons) if (!hm.dead && hm.charging) {
+        hm.gauge = Math.max(0, hm.gauge - push)
+        this.floatText(hm.spr.x, hm.spr.y - hm.spr.displayHeight - 28, `🔮 -${push}`, '#c9a8ff')
+      }
+    }
+    if (this.st.mgS1SnakeStar > 0 && this.alive().length) {
+      const targets = [...this.alive()]
+      const manaGain = targets.length * MAGE_S1.snakeManaPerMon
+      const overflow = Math.max(0, this.res + manaGain - this.resMax())
+      this.gainRes(manaGain)
+      if (overflow > 0) this.addShield(overflow, true)
+      const bonusRaw = mageS1SnakeBonusDmg(this.resMax(), lastTarget ? this.mageDebuffKinds(lastTarget) : 0)
+      const bonusMul = bonusRaw / Math.max(1, magicPower(this.st))
+      this.floatText(HERO_X, GROUND - 150, `🐍 +${manaGain} MP`, '#4ee2c0')
+      for (const o of targets) this.withSrc('other', () => this.strike(o, bonusMul, true, '#4ee2c0'))
+    }
+    if (!tempoEmpowered && this.st.mgS1Tempo > 0 && hitMons.size >= 2) {
+      this.mgArcaneCharges = Math.min(MAGE_S1.tempoNeed, this.mgArcaneCharges + 1)
+      this.floatText(HERO_X, GROUND - 135, `⏩ ชาร์จ ${this.mgArcaneCharges}/${MAGE_S1.tempoNeed}`, '#ffe08a')
+    }
+    this.fireHoverOrbZap()
+    await this.wait(BATTLE.stepMs * 0.25)
   }
 
   private async ultimate() {
@@ -5168,59 +5414,156 @@ export class BattleScene extends Phaser.Scene {
     await this.goHome()
   }
 
+  /** Collect Skill 2 Primers on targets and configure pre-hit 3×3 Fusion modifiers. */
+  private beginMageFusion(el: Element, targets: Mon[]): { fusions: Map<Mon, MageFusionResult>; barrierAdd: number } {
+    const fusions = new Map<Mon, MageFusionResult>()
+    let barrierAdd = 0
+    if (el !== 'fire' && el !== 'lightning' && el !== 'ice') return { fusions, barrierAdd }
+    for (const m of targets) {
+      if (m.dead || !m.mgPrimer || (m.mgPrimerTurns ?? 0) <= 0) continue
+      const res = resolveMageFusion(m.mgPrimer, el)
+      if (!res) continue
+      fusions.set(m, res)
+      if (res.id === 'tempest_overcharge') {
+        this.mgTempestExtraHits = Math.max(this.mgTempestExtraHits, res.extraLightHits)
+        if (res.fillLightCharge && this.st.lightChargeLv > 0) this.lightChargeStacks = 5
+        this.mgFusionCritMana = Math.max(this.mgFusionCritMana, res.critMana)
+      }
+      if (res.id === 'inferno_overcharge') {
+        this.mgInfernoAblazeMul = Math.max(this.mgInfernoAblazeMul, res.ultHitMul)
+      }
+      if (res.barrierAdd > barrierAdd) barrierAdd = res.barrierAdd
+    }
+    this.mgActiveFusions = fusions.size > 0 ? fusions : null
+    return { fusions, barrierAdd }
+  }
+  private clearMageFusionState() {
+    this.mgActiveFusions = null
+    this.mgTempestExtraHits = 0
+    this.mgFusionCritMana = 0
+    this.mgInfernoAblazeMul = 1
+  }
+  /** Consume triggered Primers and fire post-hit 3×3 Fusion reactions. */
+  private finishMageFusion(fusions: Map<Mon, MageFusionResult>, pow: number) {
+    if (!fusions.size) return
+    const shown = new Set<string>()
+    let overloadRes: MageFusionResult | undefined
+    let superconductRes: MageFusionResult | undefined
+    let absZeroRes: MageFusionResult | undefined
+    for (const [m, res] of fusions) {
+      m.mgPrimer = null; m.mgPrimerTurns = 0; m.mgPrimerLv = 0
+      if (!m.dead) this.dotIcon(m)
+      if (!shown.has(res.id)) {
+        shown.add(res.id)
+        this.callout(`${res.icon} ${res.name}!`, W / 2, 195, res.color)
+      }
+      if (res.id === 'overload') overloadRes = res
+      else if (res.id === 'superconduct') superconductRes = res
+      else if (res.id === 'absolute_zero') absZeroRes = res
+      else if (res.id === 'melt' && !m.dead) {
+        if (res.weakenPct > 0) {
+          m.weakPct = Math.max(m.weakTurns > 0 ? m.weakPct : 0, res.weakenPct)
+          m.weakTurns = Math.max(m.weakTurns, res.weakenTurns)
+          m.blind = Math.max(m.blind, res.weakenTurns)
+        }
+        if (res.refreshBurnTurns > 0 && (m.burnStacks > 0 || m.burnTurns > 0)) {
+          m.burnStackTurns = Math.max(m.burnStackTurns, res.refreshBurnTurns)
+        }
+        this.dotIcon(m)
+      }
+    }
+    if (overloadRes) {
+      for (const o of [...this.alive()]) {
+        this.withSrc('other', () => this.strike(o, overloadRes!.aoeMul * pow, true, overloadRes!.color, overloadRes!.mdefPierce))
+        if (o.dead) continue
+        if (overloadRes.gaugePush > 0) o.gauge -= overloadRes.gaugePush
+        if (overloadRes.cutCast && o.charging) this.endMonCast(o, { text: '💥 ตัดร่าย!', color: overloadRes.color })
+        if (overloadRes.stunChance > 0 && Math.random() < overloadRes.stunChance) {
+          if (o.def.ai === 'boss') o.gauge -= overloadRes.gaugePush
+          else this.stunMon(o)
+        }
+      }
+    }
+    if (superconductRes) {
+      for (const o of [...this.alive()]) {
+        o.mgMdefCut = Math.max(o.mgMdefCut ?? 0, superconductRes.mdefShred)
+        o.mgMdefCutTurns = Math.max(o.mgMdefCutTurns ?? 0, superconductRes.mdefShredTurns)
+        if (o.chill > 0 || o.frozen) {
+          this.withSrc('other', () => this.strike(o, superconductRes!.aoeMul * pow, true, superconductRes!.color))
+        }
+        if (!o.dead) this.dotIcon(o)
+      }
+      if (superconductRes.manaGain > 0) this.gainRes(superconductRes.manaGain)
+    }
+    if (absZeroRes) {
+      for (const o of [...this.alive()]) {
+        this.withSrc('other', () => this.strike(o, absZeroRes!.shatterMul * pow, true, absZeroRes!.color))
+      }
+    }
+  }
+
   /** `pow` = damage power (with ultAmp) · `bpow` = barrier power (0 = no barrier). */
   private async mageUlt(el: Element, pow: number, bpow: number) {
     const live = this.front()
     const col = el === 'lightning' ? 0xbfe6ff : el === 'fire' ? 0xff8c42 : el === 'ice' ? 0x9fe3ff : 0xc9a8ff
     const txt = el === 'lightning' ? '#bfe6ff' : el === 'fire' ? '#ff8c42' : el === 'ice' ? '#9fe3ff' : '#c9a8ff'
     this.floatText(HERO_X, GROUND - 150, `${ELEMENTS[el].icon} ${ELEMENTS[el].name}`, txt)
-    if (el === 'lightning') {
-      this.cameras.main.flash(140, 200, 230, 255)
-      playPfx(this, 'thunderclap', 700, GROUND, { scale: 1.5, speed: 1.4 })
-    } else if (el === 'fire') {
-      playPfx(this, 'fireTornado', 700, GROUND, { scale: 1.5, speed: 1.3 })
-      const orb = this.add.circle(W - 60, 40, 30, col).setDepth(9000)
-      await this.tween({ targets: orb, x: 700, y: GROUND - 30, duration: 380, ease: 'Quad.easeIn' })
-      orb.destroy()
-    } else if (el === 'ice') {
-      playPfx(this, 'frostNova', 700, GROUND, { scale: 1.5, speed: 1.3 })
-      const orb = this.add.circle(W - 60, 40, 30, col).setDepth(9000)
-      await this.tween({ targets: orb, x: 700, y: GROUND - 30, duration: 380, ease: 'Quad.easeIn' })
-      orb.destroy()
-    } else {
-      playPfx(this, 'starFall', 700, GROUND, { scale: 1.5, speed: 1.3 })
-      const orb = this.add.circle(W - 60, 40, 30, col).setDepth(9000)
-      await this.tween({ targets: orb, x: 700, y: GROUND - 30, duration: 380, ease: 'Quad.easeIn' })
-      orb.destroy()
-    }
-    this.shake(260, 0.016)
-    this.burst(700, GROUND - 20, col, 36, 400)
-    let froze = false
-    if (el === 'lightning') await this.lightningStorm(pow, txt) // single target, many hits (Q 2026-11-03)
-    for (const m of el === 'lightning' ? [] : live) {
-      if (el === 'fire') {
-        playPfx(this, 'fireball', m.spr.x, m.spr.y - m.spr.displayHeight * 0.4, { scale: 1.3, speed: 1.6 })
-        this.strike(m, KIT.mageFire * pow, true, txt)
-        if (!m.dead && this.relic === 'hellfire') { m.hell += KIT.mageFireStacks + this.st.mgFireStack; this.dotIcon(m) } // Hellfire: no cap, never expires
-        else if (!m.dead) { m.burnStacks = Math.min(this.burnMax(), m.burnStacks + KIT.mageFireStacks + this.st.mgFireStack); m.burnStackTurns = 3; this.dotIcon(m) }
+    const { fusions, barrierAdd } = this.beginMageFusion(el, live)
+    try {
+      if (el === 'lightning') {
+        this.cameras.main.flash(140, 200, 230, 255)
+        playPfx(this, 'thunderclap', 700, GROUND, { scale: 1.5, speed: 1.4 })
+      } else if (el === 'fire') {
+        playPfx(this, 'fireTornado', 700, GROUND, { scale: 1.5, speed: 1.3 })
+        const orb = this.add.circle(W - 60, 40, 30, col).setDepth(9000)
+        await this.tween({ targets: orb, x: 700, y: GROUND - 30, duration: 380, ease: 'Quad.easeIn' })
+        orb.destroy()
       } else if (el === 'ice') {
-        playPfx(this, 'iceLance', m.spr.x, m.spr.y - m.spr.displayHeight * 0.4, { scale: 1.3, speed: 1.5 })
-        this.strike(m, KIT.mageIce * pow, true, txt)
-        if (m.dead) continue
-        if (m.chill > 0 && m.def.ai !== 'boss') { m.frozen = true; froze = true; this.floatText(m.spr.x, m.spr.y - m.spr.displayHeight - 20, 'แช่แข็ง!', '#9fe3ff') }
-        m.chill = KIT.mageIceChill + this.st.chillPlus; m.gauge -= 25; if (!m.charging) m.spr.setTint(0x9fe3ff); this.dotIcon(m)
+        playPfx(this, 'frostNova', 700, GROUND, { scale: 1.5, speed: 1.3 })
+        const orb = this.add.circle(W - 60, 40, 30, col).setDepth(9000)
+        await this.tween({ targets: orb, x: 700, y: GROUND - 30, duration: 380, ease: 'Quad.easeIn' })
+        orb.destroy()
       } else {
-        playPfx(this, 'arcaneBeam', m.spr.x - 30, GROUND, { scale: 1.2, speed: 1.6 })
-        this.strike(m, KIT.mageFire * pow, true, txt)
+        playPfx(this, 'starFall', 700, GROUND, { scale: 1.5, speed: 1.3 })
+        const orb = this.add.circle(W - 60, 40, 30, col).setDepth(9000)
+        await this.tween({ targets: orb, x: 700, y: GROUND - 30, duration: 380, ease: 'Quad.easeIn' })
+        orb.destroy()
       }
+      this.shake(260, 0.016)
+      this.burst(700, GROUND - 20, col, 36, 400)
+      let froze = false
+      if (el === 'lightning') await this.lightningStorm(pow, txt) // single target, many hits (Q 2026-11-03)
+      for (const m of el === 'lightning' ? [] : live) {
+        if (el === 'fire') {
+          playPfx(this, 'fireball', m.spr.x, m.spr.y - m.spr.displayHeight * 0.4, { scale: 1.3, speed: 1.6 })
+          this.strike(m, KIT.mageFire * pow, true, txt)
+          const fus = fusions.get(m)
+          const bMul = fus?.burnStackMul ?? 1
+          if (!m.dead && this.relic === 'hellfire') { m.hell += (KIT.mageFireStacks + this.st.mgFireStack) * bMul; this.dotIcon(m) } // Hellfire: no cap, never expires
+          else if (!m.dead) { m.burnStacks = Math.min(this.burnMax(), m.burnStacks + (KIT.mageFireStacks + this.st.mgFireStack) * bMul); m.burnStackTurns = Math.max(3, fus?.refreshBurnTurns ?? 0); this.dotIcon(m); if (fus?.id === 'inferno_overcharge') this.tryAblazeDetonate(m) }
+        } else if (el === 'ice') {
+          playPfx(this, 'iceLance', m.spr.x, m.spr.y - m.spr.displayHeight * 0.4, { scale: 1.3, speed: 1.5 })
+          this.strike(m, KIT.mageIce * pow, true, txt)
+          if (m.dead) continue
+          if (m.chill > 0 && m.def.ai !== 'boss') { m.frozen = true; froze = true; this.floatText(m.spr.x, m.spr.y - m.spr.displayHeight - 20, 'แช่แข็ง!', '#9fe3ff') }
+          m.chill = KIT.mageIceChill + this.st.chillPlus; m.gauge -= 25; if (!m.charging) m.spr.setTint(0x9fe3ff); this.dotIcon(m)
+        } else {
+          playPfx(this, 'arcaneBeam', m.spr.x - 30, GROUND, { scale: 1.2, speed: 1.6 })
+          this.strike(m, KIT.mageFire * pow, true, txt)
+        }
+      }
+      if (froze && this.st.shatter > 0) { // tree ice ★ "ผลึกแตก"
+        this.callout('❄️ ผลึกแตก!', W / 2, 170)
+        playPfx(this, 'iceSpikes', 700, GROUND, { scale: 1.3, speed: 1.5 })
+        for (const m of this.alive()) this.strike(m, m.frozen ? 1.5 : 0.75, true, '#9fe3ff')
+      }
+      if (bpow > 0) this.addShield(this.st.matk * (MAGE_SPELL.barrier + (el === 'ice' ? this.st.iceBarrier : 0)) * bpow * (1 + barrierAdd) * (1 - this.st.mgBarrierCut))
+      this.finishMageFusion(fusions, pow)
+      this.fireHoverOrbZap()
+      await this.wait(300)
+    } finally {
+      this.clearMageFusionState()
     }
-    if (froze && this.st.shatter > 0) { // tree ice ★ "ผลึกแตก"
-      this.callout('❄️ ผลึกแตก!', W / 2, 170)
-      playPfx(this, 'iceSpikes', 700, GROUND, { scale: 1.3, speed: 1.5 })
-      for (const m of this.alive()) this.strike(m, m.frozen ? 1.5 : 0.75, true, '#9fe3ff')
-    }
-    if (bpow > 0) this.addShield(this.st.matk * (MAGE_SPELL.barrier + (el === 'ice' ? this.st.iceBarrier : 0)) * bpow * (1 - this.st.mgBarrierCut))
-    await this.wait(300)
   }
 
   /** One lightning hit (ult, Bolt): storm set ramp, ประจุสะสม, and the tree fork on lightning runs. */
@@ -5263,7 +5606,7 @@ export class BattleScene extends Phaser.Scene {
     const pick = () => this.bossTarget() ?? this.alive().sort((x, y) => y.hp - x.hp)[0]
     this.zapTurn.clear()
     let t = pick()
-    const hits = KIT.mageLightHits + this.st.lightHits
+    const hits = KIT.mageLightHits + this.st.lightHits + this.mgTempestExtraHits
     for (let i = 0; i < hits; i++) {
       if (!t || t.dead) { const l = this.alive(); if (!l.length) break; t = l[Phaser.Math.Between(0, l.length - 1)] }
       let r = Phaser.Math.FloatBetween(KIT.mageLightLo, KIT.mageLightHi)
@@ -5601,6 +5944,10 @@ export class BattleScene extends Phaser.Scene {
     if (m.stabMark > 0 && --m.stabMark === 0) this.dotIcon(m) // P3'a Backstab Mark
     if (m.strip > 0 && --m.strip === 0) this.dotIcon(m) // P3'a Strip Armor
     if ((m.disarm ?? 0) > 0 && --m.disarm! === 0) { m.disarmPct = 0; this.dotIcon(m) } // 🧤 ปลดอาวุธ: set to 2, so this whole turn is the weakened one
+    if ((m.mgShredTurns ?? 0) > 0 && --m.mgShredTurns! === 0) { m.mgShred = 0; m.mgShredStacks = 0; this.dotIcon(m) } // Mage A2 มนต์ถดถอย M.DEF shred
+    if ((m.mgMdefCutTurns ?? 0) > 0 && --m.mgMdefCutTurns! === 0) { m.mgMdefCut = 0; this.dotIcon(m) } // Superconduct row M.DEF shred
+    if ((m.mgFlux ?? 0) > 0 && --m.mgFlux! === 0) this.dotIcon(m) // Mage B2 Flux
+    if ((m.mgPrimerTurns ?? 0) > 0 && --m.mgPrimerTurns! === 0) { m.mgPrimer = null; m.mgPrimerLv = 0; this.dotIcon(m) } // Mage Skill 2 Primer
     if ((m.divestRes ?? 0) > 0) m.divestRes!--
     if ((m.snatchCd ?? 0) > 0) m.snatchCd!--
     if ((m.breakImmune ?? 0) > 0) m.breakImmune!--
@@ -6078,7 +6425,14 @@ export class BattleScene extends Phaser.Scene {
         this.floatText(src.spr.x, src.spr.y - src.spr.displayHeight - 28, `🦔 เกราะหนาม ${thorn}`, '#ffd984')
       }
     }
-    if (src && !src.dead) { this.staticCounter(src); this.mageOnHit(src) } // Mage passives ⚡🔥❄️ (docs/passive_mage_3.md)
+    if (src && !src.dead) {
+      this.staticCounter(src); this.mageOnHit(src) // Mage passives ⚡🔥❄️ (docs/passive_mage_3.md)
+      if (src.mgPrimer === 'ember' && (src.mgPrimerTurns ?? 0) > 0) {
+        playPfx(this, 'fireball', src.spr.x, src.spr.y - src.spr.displayHeight * 0.4, { scale: 1, speed: 1.6 })
+        this.withSrc('other', () => this.strike(src, S2N.cinderEmber(src.mgPrimerLv ?? 0), true, '#ff7a3c'))
+        if (!src.dead) { src.burnStacks = Math.min(this.burnMax(), src.burnStacks + 1); src.burnStackTurns = Math.max(src.burnStackTurns, 3); this.dotIcon(src); this.tryAblazeDetonate(src) }
+      }
+    }
     if (this.st.j2GritRate > 0 && n > 0) {
       const { cap } = haymakerCalc(this.st, this.monkGrit)
       const add = Math.min(Math.max(0, cap - this.monkGrit), n * this.st.j2GritRate)
@@ -6112,11 +6466,16 @@ export class BattleScene extends Phaser.Scene {
       if (this.st.thorns > 0 && src && !src.dead) this.damageMon(src, Math.max(1, Math.round(absorbed * this.st.thorns)), false, '#9fe3ff', true) // tree: "โล่หนาม"
       if (n <= 0) return true
     }
-    if (this.buf.mshield > 0 && this.job.resource === 'mana' && this.res > 0) { // Skill 2 Mana Shield (active, v27)
-      const paid = Math.min(Math.floor(this.res), Math.ceil(n * S2N.mshieldTake(this.st.s2Lv)))
-      this.res -= paid; n -= paid
-      if (paid > 0) this.floatText(HERO_X, GROUND - 110, `🔷 -${paid}`, '#5aa0ff')
-      if (n <= 0) return true
+    if (this.job.id === 'mage' && this.job.resource === 'mana' && this.res > 0 && n > 0) { // Passive 🐍 Mana Barrier (Medusa style)
+      const bp = mageBarrierParams(this.st.mgBarrierRank, this.heroWis)
+      const soak = mageBarrierSoak(n, this.res, this.resMax(), bp.absorbPct, bp.dmgPerMana, bp.floorPct)
+      if (soak.manaSpent > 0 || soak.absorbed > 0) {
+        this.res = Math.max(0, this.res - soak.manaSpent)
+        n = soak.remDmg
+        this.floatText(HERO_X, GROUND - 110, `🐍 -${soak.manaSpent} MP (กัน ${Math.round(soak.absorbed)})`, '#4ee2c0')
+        if (soak.broke) this.floatText(HERO_X, GROUND - 135, '🐍 ปราการแตะพื้น!', '#ff9a7a')
+        if (n <= 0) return true
+      }
     }
     if (this.st.j2Martyr > 0 && !this.martyrUsed && this.hp - n <= 0 && this.hp > 1) { // Crusader ★ ผู้พลีชีพ
       this.martyrUsed = true; n = this.hp - 1
@@ -6189,7 +6548,7 @@ export class BattleScene extends Phaser.Scene {
   private dotIcon(m: Mon) {
     if (m.dead || !m.spr.active) return // a DoT tick or card can land after the kill: its icon text is already gone (page error 'drawImage' of null)
     if (!m.dotTxt) m.dotTxt = this.add.text(0, 0, '', { fontSize: '14px' }).setOrigin(0.5).setDepth(9500)
-    m.dotTxt.setText(`${(m.broken ?? 0) > 0 ? '⛓️' + m.broken : ''}${(m.mSilence ?? 0) > 0 ? '🤐' : ''}${m.burnTurns > 0 ? '🔥' : ''}${m.burnStacks > 0 ? '🔥' + m.burnStacks : ''}${m.hell > 0 ? '♨️' + m.hell : ''}${m.poison > 0 ? '☠️' + m.poison : ''}${m.chill > 0 ? '❄️' : ''}${(m.permafrost ?? 0) > 0 ? '💠' + m.permafrost : ''}${m.mark ? `[${PROF_ICON[m.mark]}${(m.markLayers ?? 1) > 1 ? '×' + m.markLayers : ''}]` : ''}${m.ice > 0 ? '🧊' + m.ice : ''}${m.shield > 0 ? '🛡️' : ''}${m.atkUpTurns > 0 ? '💢' : ''}${m.weakTurns > 0 ? '😰' : ''}${(m.disarm ?? 0) > 0 ? '🧤' : ''}${m.armorBrk > 0 ? '🦴' : ''}${(m.sunderTurns ?? 0) > 0 ? '🕳️' : ''}${m.blind > 0 ? '🙈' : ''}${m.exposed > 0 ? '👁️' : ''}${m.wound > 0 ? '🩸' + m.wound : ''}${(m.goreTurns ?? 0) > 0 ? '🩸' : ''}${m.dagger > 0 ? '🔪' + m.dagger : ''}${m.stabMark > 0 ? '🗡️' : ''}${m.strip > 0 ? '🔓' : ''}${m.wet > 0 ? '💧' : ''}${(m.trueTurns ?? 0) > 0 ? '🎯' : ''}${m.huntMark > 0 ? '🏷️' : ''}${this.thMarkMon === m ? '🔻' + this.malice : ''}${(m.deathMark ?? 0) > 0 ? '💀' + m.deathMark : ''}${m.reflect > 0 ? '🔁' : ''}${m.stored > 0 ? '🔮' + Math.round(m.stored) : ''}`)
+    m.dotTxt.setText(`${(m.broken ?? 0) > 0 ? '⛓️' + m.broken : ''}${(m.mSilence ?? 0) > 0 ? '🤐' : ''}${m.burnTurns > 0 ? '🔥' : ''}${m.burnStacks > 0 ? '🔥' + m.burnStacks : ''}${m.hell > 0 ? '♨️' + m.hell : ''}${m.poison > 0 ? '☠️' + m.poison : ''}${m.chill > 0 ? '❄️' : ''}${(m.permafrost ?? 0) > 0 ? '💠' + m.permafrost : ''}${m.mark ? `[${PROF_ICON[m.mark]}${(m.markLayers ?? 1) > 1 ? '×' + m.markLayers : ''}]` : ''}${m.mgPrimer ? (m.mgPrimer === 'ember' ? '🌋' : m.mgPrimer === 'conductive' ? '🌩️' : '🧊') : ''}${(m.mgFlux ?? 0) > 0 ? '🌀' : ''}${(m.mgShredStacks ?? 0) > 0 ? '🕯️' + m.mgShredStacks : ''}${(m.mgMdefCutTurns ?? 0) > 0 ? '🧲' : ''}${m.ice > 0 ? '🧊' + m.ice : ''}${m.shield > 0 ? '🛡️' : ''}${m.atkUpTurns > 0 ? '💢' : ''}${m.weakTurns > 0 ? '😰' : ''}${(m.disarm ?? 0) > 0 ? '🧤' : ''}${m.armorBrk > 0 ? '🦴' : ''}${(m.sunderTurns ?? 0) > 0 ? '🕳️' : ''}${m.blind > 0 ? '🙈' : ''}${m.exposed > 0 ? '👁️' : ''}${m.wound > 0 ? '🩸' + m.wound : ''}${(m.goreTurns ?? 0) > 0 ? '🩸' : ''}${m.dagger > 0 ? '🔪' + m.dagger : ''}${m.stabMark > 0 ? '🗡️' : ''}${m.strip > 0 ? '🔓' : ''}${m.wet > 0 ? '💧' : ''}${(m.trueTurns ?? 0) > 0 ? '🎯' : ''}${m.huntMark > 0 ? '🏷️' : ''}${this.thMarkMon === m ? '🔻' + this.malice : ''}${(m.deathMark ?? 0) > 0 ? '💀' + m.deathMark : ''}${m.reflect > 0 ? '🔁' : ''}${m.stored > 0 ? '🔮' + Math.round(m.stored) : ''}`)
   }
 
   // ---------- xp / perks ----------

@@ -65,7 +65,8 @@ test('Skill 2 "+": Lv 5 = s2Lv 3 as before, each Lv past 5 adds s2Above; defensi
   near(s2LvOf(15), 6)
   assert.ok(S2N.guardCut(s2LvOf(15)) <= S2CAP.guardCut)
   assert.ok(S2N.tauntWeak(s2LvOf(15)) <= S2CAP.tauntWeak)
-  assert.ok(S2N.mshieldTake(s2LvOf(15)) <= S2CAP.mshieldTake)
+  assert.ok(S2N.orbCrit(s2LvOf(15)) <= S2CAP.orbCrit)
+  assert.ok(S2N.frostExp(s2LvOf(15)) <= S2CAP.frostExp)
   // the old top (s2Lv 3) is untouched by the caps
   near(S2N.guardCut(3), 0.55)
   near(S2N.tauntWeak(3), 0.35)
