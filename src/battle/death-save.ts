@@ -29,3 +29,16 @@ export function pickDeathSave(c: DeathSaveCtx): DeathSave | null {
 export function reviveHpOf(maxHp: number, share: number, dflt: number): number {
   return Math.max(1, Math.round(maxHp * Math.min(1, Math.max(dflt, share))))
 }
+
+/** Holy pixelfx (src/vendor/pixelfx/fx/holy) played on every revive so a comeback reads clearly (Q 2026-12-04).
+ *  Presentation only: pillar of light on the hero, feather burst, heal ring at the feet, a gold flash. */
+export const REVIVE_FX = {
+  pfx: ['pillar', 'feathers', 'healRing'] as const,
+  pillar: { scale: 1.6, speed: 1.6 },
+  feathers: { dy: -50, scale: 1.5, speed: 1.3 },
+  healRing: { scale: 1.2, speed: 1.4 },
+  flashMs: 300,
+  flashRgb: [255, 243, 170] as const,
+  heroGlow: 0xfff3a0,
+  heroGlowMs: 220,
+}

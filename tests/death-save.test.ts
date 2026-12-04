@@ -87,3 +87,13 @@ test('Phoenix feather perk, Lich card and เพลิงอมตะ taint carr
   assert.equal(cardById('card_lich')!.mod.revive, 1)
   assert.equal(curseById('phoenix')!.mod.revive, 1)
 })
+
+test('every revive plays the holy ตายเกิด VFX', async () => {
+  const { REVIVE_FX } = await import('../src/battle/death-save')
+  const pf = readFileSync('src/gfx/pixelfx.ts', 'utf8')
+  for (const id of REVIVE_FX.pfx) assert.match(pf, new RegExp(`\\n  ${id}: \\{ mod: (holyPillar|featherBurst|healAoe)\\b`), `${id} is a holy pixelfx`)
+  const ds = body(/\n  private deathSave\(/)
+  assert.match(ds.slice(ds.indexOf("pick === 'revive'")), /this\.reviveFx\(\)/, 'revive charges')
+  assert.match(body(/\n  private holyRevive\(/), /this\.reviveFx\(\)/, '★ คืนชีพ')
+  assert.match(body(/\n  private reviveFx\(/), /playPfx\(this, 'pillar'/)
+})
