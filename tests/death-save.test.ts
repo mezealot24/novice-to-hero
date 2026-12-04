@@ -88,18 +88,18 @@ test('Phoenix feather perk, Lich card and เพลิงอมตะ taint carr
   assert.equal(curseById('phoenix')!.mod.revive, 1)
 })
 
-test('every revive plays the holy ตายเกิด VFX, in its own phoenix palette (not the Cleric dawn gold)', async () => {
+test('every revive plays pixelfx holy/resurrection on the hero (not the Cleric dawn pillar)', async () => {
   const { REVIVE_FX } = await import('../src/battle/death-save')
-  const pf = readFileSync('src/gfx/pixelfx.ts', 'utf8')
-  for (const e of REVIVE_FX.preload) {
-    assert.match(pf, new RegExp(`\\n  ${e.id}: \\{ mod: (smite|featherBurst|healAoe)\\b`), `${e.id} is a holy pixelfx`)
-    assert.ok(e.palette.length >= 6, `${e.id} has a palette`)
-  }
-  assert.deepEqual(REVIVE_FX.preload.map((e) => e.id), ['smite', 'feathers', 'healRing'])
+  const { DEFS } = await import('../src/gfx/pixelfx')
+  assert.deepEqual([...REVIVE_FX.preload], ['resurrection'])
+  assert.equal(DEFS.resurrection.mod.meta.name, 'Resurrection')
+  const actor = DEFS.resurrection.opts.actor as { pixels: unknown; mask: { data: Uint8Array } }
+  assert.equal(actor.pixels, null, 'no stand-in body painted over the hero sprite')
+  assert.ok(actor.mask.data.every((v) => v === 0))
   const ds = body(/\n  private deathSave\(/)
   assert.match(ds.slice(ds.indexOf("pick === 'revive'")), /this\.reviveFx\(\)/, 'revive charges')
   assert.match(body(/\n  private holyRevive\(/), /this\.reviveFx\(\)/, '★ คืนชีพ')
   const fx = body(/\n  private reviveFx\(/)
   assert.doesNotMatch(fx, /'pillar'/, 'the pillar of light belongs to พิพากษา / dawn')
-  for (const id of ['smite', 'feathers', 'healRing']) assert.match(fx, new RegExp(`playPfx\\(this, '${id}'[^\\n]*F\\.${id}\\)`))
+  assert.match(fx, /playPfx\(this, 'resurrection', this\.heroSpr\.x/)
 })

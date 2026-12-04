@@ -5472,15 +5472,17 @@ export class BattleScene extends Phaser.Scene {
     }
     return false
   }
-  /** ตายเกิด VFX (holy pixelfx in phoenix flame, REVIVE_FX): flame smite + feathers + ember ring + orange flash, hero back on its feet. */
+  /** ตายเกิด VFX (pixelfx holy/resurrection, REVIVE_FX): wings of light + halo + flash, hero back on its feet. */
   private reviveFx() {
     const F = REVIVE_FX
     this.heroRig.resetPose()
     this.heroRig.flashFill(F.heroGlow, F.heroGlowMs)
     this.cameras.main.flash(F.flashMs, ...F.flashRgb)
-    playPfx(this, 'smite', HERO_X, GROUND, F.smite) // 🔥 a flame bolt drops on the hero
-    playPfx(this, 'feathers', HERO_X, GROUND + F.feathers.dy, F.feathers) // 🪶 phoenix feathers scatter
-    playPfx(this, 'healRing', HERO_X, GROUND, F.healRing)
+    const fx = playPfx(this, 'resurrection', this.heroSpr.x, GROUND, F.resurrection) // 👼 light, wings + halo, feathers scatter
+    if (fx) { // stays on the hero while it dashes in to attack
+      const follow = () => { if (fx.active) fx.x = this.heroSpr.x; else this.events.off('update', follow) }
+      this.events.on('update', follow)
+    }
   }
   /** ★ คืนชีพ: once per run, a knock-out leaves the Priest at reviveHp + shield, debuffs cleared. */
   private holyRevive(): boolean {

@@ -30,23 +30,14 @@ export function reviveHpOf(maxHp: number, share: number, dflt: number): number {
   return Math.max(1, Math.round(maxHp * Math.min(1, Math.max(dflt, share))))
 }
 
-/** Revive VFX: holy pixelfx (src/vendor/pixelfx/fx/holy) in a phoenix-flame palette, so it never reads like the Cleric
- *  🌄 รุ่งอรุณ / ⚖️ พิพากษา gold light (Q 2026-12-04: no pillar, no gold). A flame bolt drops on the hero (smite), flame feathers
- *  scatter, an ember ring spreads at the feet, then an orange flash. Presentation only. */
-const PHOENIX = ['#2a0a06', '#5c1408', '#9a2a0c', '#d4501a', '#f08a2a', '#ffc14a', '#ffe9a0', '#ffffff']
-const PHOENIX_FEATHER = ['#5c1408', '#9a2a0c', '#d4501a', '#f08a2a', '#ffc14a', '#fff3d0']
+/** Revive VFX (Q 2026-12-04): pixelfx holy/resurrection — light pours down on the hero, wings of light + halo, one wingbeat,
+ *  feathers scatter. Its own look, not the Cleric 🌄 รุ่งอรุณ / ⚖️ พิพากษา pillar. Presentation only. */
 export const REVIVE_FX = {
-  smite: { scale: 1.4, speed: 1.6, palette: PHOENIX },
-  feathers: { dy: -50, scale: 1.6, speed: 1.3, palette: PHOENIX_FEATHER },
-  healRing: { scale: 1.3, speed: 1.4, palette: PHOENIX },
-  /** pixelfx bakes to preload: same ids + palettes as the plays above */
-  preload: [
-    { id: 'smite', palette: PHOENIX },
-    { id: 'feathers', palette: PHOENIX_FEATHER },
-    { id: 'healRing', palette: PHOENIX },
-  ] as const,
+  resurrection: { scale: 2, speed: 2 },
+  /** pixelfx bakes to preload (battle start when the hero has a revive, or when one is gained) */
+  preload: ['resurrection'] as const,
   flashMs: 300,
-  flashRgb: [255, 150, 60] as const,
-  heroGlow: 0xffa040,
+  flashRgb: [255, 243, 200] as const,
+  heroGlow: 0xfff3c8,
   heroGlowMs: 220,
 }
