@@ -18,6 +18,7 @@ import { cardById, cardName, cardPityMax, cardRate, cardsOfMonster, EQUIP_CARDS 
 import { CLERIC_KIT, JOBS, SPELL_VAMP, MAGE_SPELL, RES_RULES, SWORD_MANA, SWORD_S1, swordCoatFlat, swordExecMul, swordS1Lv, swordUltLv, swordS1Raw, swordWaveNow, swordAwakenUlt, type JobDef } from '../data/jobs'
 import { JOB2, PET_IDS, type Job2Def, type PetId } from '../data/jobs2'
 import { skill2Picked } from '../data/tree'
+import { REVIVE_FX, pickDeathSave, reviveHpOf } from '../battle/death-save'
 import { ALLIES, falconHitMul, fillAllies, frenzyMul, gadgetById, guardHit, hawkMul, hurtAlly, liveAllies, makeAlly, petPhysScale, readyAllies, reviveAllies, rollGadget, tauntTarget, tickAllies, TRAP_IDS, useAlly, type Ally, type AllyCtx, type GadgetId } from '../battle/allies'
 import type { Skill2Def } from '../data/skill2'
 import { canRollCrit, critPower, scaleCritMul, type CritSlot } from '../data/skill-registry'
@@ -61,7 +62,7 @@ import { THIEF_FX, backstabFx, daggerCrossFx, flyingKnife, knifeLandFx, knifeSto
 import { pickChainTargets, playChainLightningFx } from '../battle/lightning-vfx'
 import { RANGER_FX, arrowImpactFx, arrowProjectile, arrowRainFx, beastRoarFx, boarGuardFx, eagleEyeFx, huntMarkOn, petHitFx, type PetKind, pierceShotFx, snareTrapFx, stampedeFx, wolfRoarPalette } from '../battle/ranger-vfx'
 import { awakenAuraFx, awakenBurstFx, blockShieldFx, brandishSweepFx, castBreakFx, ccGuardFx, chargeOpenerFx, cleanseFx, cleaveFx, comboSlashFx, crimsonWaveFx, executeMarkFx, guardianUltFx, helixSpinFx, ignorePainFx, pierceHitFx, rampageAuraFx, rampageBurstFx, sealCutFx, silenceSealFx, skill2AuraFx, spearBoomerangFx, spearWaveFx, spiralPierceFx, vengeanceBurstFx, windWaveFx } from '../battle/sword-vfx'
-import { type MageLoopHandle, type PrimerMarkHandle, conductiveManaFx, elementWardLoop, primerMarkLoop, primerPopFx, s2CastSigilFx, s2FireballFx, s2FrostLobFx, s2OrbRiseFx, wardFlareFx, wardRetaliateFx, MAGE_FX, arcaneBarrageFx, cinderPillarFx, eventHorizonFx, frostBombFx, frostCoreLoop, fusionBurstFx, lightningOrbLoop, manaBarrierLoop, manaBarrierRippleFx, orbZapFx, profReactionFx, siphonTetherFx, starfallBarrageFx } from '../battle/mage-vfx'
+import { type MageLoopHandle, type PrimerMarkHandle, conductiveManaFx, elementWardLoop, primerMarkLoop, primerPopFx, s2CastSigilFx, s2FireballFx, s2FrostLobFx, s2OrbRiseFx, wardFlareFx, wardRetaliateFx, MAGE_FX, arcaneBarrageFx, arcaneForkFx, fluxBurstFx, hexSigilFx, starfallShockFx, tempoSigilFx, cinderPillarFx, eventHorizonFx, frostBombFx, frostCoreLoop, fusionBurstFx, lightningOrbLoop, manaBarrierLoop, manaBarrierRippleFx, orbZapFx, profReactionFx, siphonTetherFx, starfallBarrageFx } from '../battle/mage-vfx'
 import { applyTankDr, isMonSkillTag } from '../data/tank-scale'
 
 // Side-scroll, turn-based (Capybara Go-like): the hero walks right, meets a group, and everyone
@@ -435,6 +436,7 @@ export class BattleScene extends Phaser.Scene {
     else if (this.st.arHawk > 0) preloadPfx(this, ['hawkDive']) // archer talent เหยี่ยวคู่ใจ
     preloadPfx(this, ['zapYellow', 'zapBolt'])
     preloadPfx(this, COIN_PFX) // kill loot: every job sees it
+    if (this.st.revive > 0 || this.st.clRevive > 0) preloadPfx(this, [...REVIVE_FX.preload]) // ตายเกิด holy VFX
     if (this.j2) this.job = { ...this.job, resource: this.j2.resource ?? this.job.resource, auto: { ...this.job.auto, ...(this.j2.id === 'sage' ? { name: SAGE_S1.name, icon: SAGE_S1.icon, cost: KIT2.sage.s1Cost } : { cost: this.j2.autoCost ?? this.job.auto.cost }) }, ult: { ...this.job.ult, ...this.j2.ult, ...(this.j2.id === 'monk' && this.st.j2Asura > 0 ? { icon: '💥', name: 'อาชูร่าสไตรก์' } : {}), ...(this.j2.id === 'sage' && this.st.j3Pf > 0 ? { icon: '💎', name: 'Soul Burst' } : {}) } } // Berserker: Rage · Sage: Spellstrike Skill 1 · Ult วิวัฒน์ · Monk ★ Asura Strike
     if (this.j2?.id === 'sage') this.job = { ...this.job, attack: 'melee' } // 📖 Sage: melee basic + counters (P.ATK)
     const tb = totalBase(s)
@@ -1330,7 +1332,7 @@ export class BattleScene extends Phaser.Scene {
       await this.faithBurst() // v84 ศรัทธา: full Faith bursts after the turn's actions
       return
     }
-    const s1UltOk = !ultWaiting || (swordS1On(this.job) && this.job.resource === 'mana' && this.res - cost >= ultCost - this.st.resRegen * RES_RULES.manaPerTurnMul)
+    const s1UltOk = swordS1On(this.job) ? !ultWaiting || (this.job.resource === 'mana' && this.res - cost >= ultCost - this.st.resRegen * RES_RULES.manaPerTurnMul) : this.job.resource !== 'mana' ? !ultWaiting : !this.starvesUlt(cost)
     if (this.job.resource && this.j2?.id !== 'sage' && s1Ok && s1UltOk && !thiefS1Woven(this.job.id, this.s1Weave, this.shadowTurns > 0) && this.res >= cost && this.alive().length) {
       await castS1()
       return
@@ -1369,6 +1371,14 @@ export class BattleScene extends Phaser.Scene {
   private swCullBuff = 0 // 🪓 เพลิงชัยชนะ: P.ATK + P.DEF buff turns after a Cull kill
   private monHitsThisTurn = 0 // hits landed on hero during current monster turn (เกราะไม่สะทก)
   /** Mana the ult costs (Mage, Swordsman); 0 for every other job. */
+  /** Q 2026-12-04: would paying `cost` now starve the ult? Booked + ready: always guard. Auto mode: also guard while the ult
+   *  is within KIT.ultReserveTurns of its cooldown, so Skill 1 / 2 / 3 stop eating the ult's Mana (basic attack instead). */
+  private starvesUlt(cost: number) {
+    const ult = this.ultCost()
+    if (ult <= 0 || this.hx.silence > 0 || this.res - cost >= ult) return false
+    if (this.smashQueued && this.smashCdLeft <= 0) return true
+    return this.autoUlt && this.smashCdLeft <= KIT.ultReserveTurns && this.asuraExhaust <= 0
+  }
   private ultCost() { return ultCost(this.job, this.st, this.j2?.id) } // 🔱 Knight: KIT2.knight.ultMana // v102: + Cleric Ult node Lv Mana
   private resMax() { return this.job.resource === 'rage' ? RES_RULES.rageMax : this.job.resource === 'energy' ? RES_RULES.energyMax : this.st.maxRes }
   private ultTurns() {
@@ -1790,7 +1800,7 @@ export class BattleScene extends Phaser.Scene {
       this.mgBarrierFx?.stop(); this.mgBarrierFx = undefined
       return
     }
-    const bp = mageBarrierParams(this.st.mgBarrierRank, this.heroWis, this.st.mgMedusaKeystone > 0, this.st.mgBarrierAbsorbAdd, this.st.mgBarrierEffAdd + this.st.j3HwAegis)
+    const bp = mageBarrierParams(this.st.mgBarrierRank, this.heroWis, this.st.mgMedusaKeystone > 0, this.st.mgBarrierEffAdd + this.st.j3HwAegis)
     const aboveFloor = this.res > Math.floor(this.resMax() * bp.floorPct)
     if (aboveFloor && !this.mgBarrierFx) this.mgBarrierFx = manaBarrierLoop(this, HERO_X, GROUND)
     else if (!aboveFloor && this.mgBarrierFx) { this.mgBarrierFx.stop(); this.mgBarrierFx = undefined }
@@ -3131,7 +3141,7 @@ export class BattleScene extends Phaser.Scene {
     const s3Ov = archmageOverload(this.job.resource === 'mana' && this.st.mgArchmage > 0, this.s3Cost())
     const cost = s3Ov.cost
     if (this.res < cost) return
-    if (this.smashQueued && this.smashCdLeft <= 0 && this.res - cost < this.ultCost()) return
+    if (this.starvesUlt(cost)) return
     this.spendRes(cost)
     this.s3Cd = j2.id === 'berserker' && this.st.j3Wl <= 0 ? KIT2.berserker.waveCdJ2 : j2.skill3.cd
     this.book.s3 = false; this.popSkill('s3')
@@ -4622,7 +4632,7 @@ export class BattleScene extends Phaser.Scene {
     if (!mayCast(!this.autoUlt, this.book.s2)) return // v86: manual mode waits for the booking
     const s2Ov = archmageOverload(this.job.resource === 'mana' && this.st.mgArchmage > 0, k.cost)
     if (this.res < s2Ov.cost) return
-    if (this.smashQueued && this.smashCdLeft <= 0 && this.res - s2Ov.cost < this.ultCost()) return // keep Mana for the booked ult
+    if (this.starvesUlt(s2Ov.cost)) return // keep Mana for the booked / soon-ready ult
     if (k.id === 'cl_renew' && B.renew > 0) return // M4: renew also hits now, so it casts at full HP too
     if (k.id === 'sw_guard' && B.guard > 0) return
     if (k.id === 'cl_bless' && B.bless > 0) return
@@ -4916,6 +4926,7 @@ export class BattleScene extends Phaser.Scene {
       this.mgArcaneCharges = 0
       if (this.s2Cd > 0) this.s2Cd = Math.max(0, this.s2Cd - MAGE_S1.tempoS2CdCut)
       this.floatText(HERO_X, GROUND - 155, `⏩ จังหวะเวท! +${MAGE_S1.tempoExtraBolts} ดอก`, '#ffe08a')
+      tempoSigilFx(this, HERO_X, GROUND)
     }
     const bolts = mageS1BoltCount(this.st, tempoEmpowered)
     const tempoAmp = tempoEmpowered ? 1 + this.st.mgS1Tempo : 1
@@ -4948,6 +4959,7 @@ export class BattleScene extends Phaser.Scene {
           if (this.st.mgHex > 0) { t.weakPct = Math.max(t.weakTurns > 0 ? t.weakPct : 0, this.st.mgHex); t.weakTurns = Math.max(t.weakTurns, MAGE_PASSIVE.hex.turns) }
           if (this.st.mgShred > 0) { t.mgShred = Math.max(t.mgShred ?? 0, this.st.mgShred); t.mgShredStacks = Math.min(MAGE_S1.shredMaxStacks, (t.mgShredStacks ?? 0) + 1); t.mgShredTurns = MAGE_S1.shredTurns }
           this.dotIcon(t)
+          hexSigilFx(this, t.spr)
         }
         if (!t.dead && this.st.burnDps > 0) { t.burn = this.st.burnDps; t.burnTurns = 3; this.dotIcon(t) }
         if (!t.dead && this.st.autoBurn > 0 && this.element === 'fire') { t.burnStacks = Math.min(this.burnMax(), t.burnStacks + this.st.autoBurn); t.burnStackTurns = 3; this.dotIcon(t); this.tryAblazeDetonate(t) }
@@ -4956,6 +4968,7 @@ export class BattleScene extends Phaser.Scene {
           if (adj.length) {
             const fm = adj[0]
             hitMons.add(fm)
+            arcaneForkFx(this, t.spr, fm.spr, tone)
             this.withSrc('other', () => this.strike(fm, baseMul * debuffMul * this.st.mgS1Fork, true, '#9fe3ff'))
           }
         }
@@ -4964,6 +4977,7 @@ export class BattleScene extends Phaser.Scene {
             this.mgFluxUsedThisTurn = true
             t.mgFlux = MAGE_S1.fluxTurns
             this.floatText(t.spr.x, t.spr.y - t.spr.displayHeight - 36, '🌀 Flux Burst!', '#c9a8ff')
+            fluxBurstFx(this, t.spr, this.alive().map((o) => o.spr))
             for (const o of [...this.alive()]) {
               hitMons.add(o)
               this.withSrc('other', () => this.strike(o, this.st.mgS1Flux, true, '#c9a8ff'))
@@ -4976,6 +4990,7 @@ export class BattleScene extends Phaser.Scene {
         if (this.st.mgS1Starfall > 0 && this.lastCrit) {
           for (const o of this.alive().filter((x) => x !== t).slice(0, 2)) {
             hitMons.add(o)
+            starfallShockFx(this, t.spr, o.spr)
             this.withSrc('other', () => this.strike(o, MAGE_S1.starfallShockMul, true, '#ffd27a'))
           }
         }
@@ -5482,18 +5497,56 @@ export class BattleScene extends Phaser.Scene {
     this.overBursting = true
     try { this.withSrc('light', () => this.damageMon(f, Math.max(1, Math.round(Math.min(over, this.st.maxHp * T.overCap) * T.overBurst)), false, '#fff3a0')) } finally { this.overBursting = false }
   }
+  /** Knock-out (HP <= 0) from any damage path: the first death save that applies picks the hero back up (src/battle/death-save.ts).
+   *  Q 2026-12-04: hurtHero (every monster hit) used to skip Berserker ★ ไม่รู้สึกเจ็บ, so it only fired on DoT / reflect / true damage. */
+  private deathSave(): boolean {
+    const pick = pickDeathSave({
+      hp: this.hp, holyRevive: this.st.clRevive, holyUsed: this.holyRevived,
+      ignorePain: this.st.j2IgnorePain, ignorePainUsed: this.ignorePainUsed, rageJob: this.job.resource === 'rage', revive: this.st.revive,
+    })
+    if (pick === 'holy') return this.holyRevive()
+    if (pick === 'ignorePain') { // Berserker ★ ไม่รู้สึกเจ็บ: โดนดาเมจถึงตาย → เลือดค้างที่ 1 HP ไม่ตาย 3 เทิร์น
+      this.ignorePainUsed = true
+      this.hp = 1
+      this.ignorePainTurns = KIT2.berserker.ignorePainTurns
+      this.ignorePainDmg = 0
+      this.ignorePainRegenTurns = 0
+      this.ignorePainRegenPerTurn = 0
+      ignorePainFx(this, HERO_X, GROUND)
+      this.callout('👹 ไม่รู้สึกเจ็บ! อมตะ 3 เทิร์น', HERO_X + 120, GROUND - 150, '#ff4444')
+      return true
+    }
+    if (pick === 'revive') { // ขนนกฟีนิกซ์ + every other revive charge
+      this.st.revive--; this.revivedCount++
+      this.hp = reviveHpOf(this.st.maxHp, this.st.reviveHp, BATTLE.reviveHp)
+      this.reviveFx()
+      this.callout('🍃 ขนนกฟีนิกซ์! ลุกขึ้นอีกครั้ง', HERO_X + 120, GROUND - 150)
+      this.burst(HERO_X, GROUND - 40, 0xffb347, 24, 220)
+      sfx.win()
+      return true
+    }
+    return false
+  }
+  /** ตายเกิด VFX (pixelfx holy/resurrection, REVIVE_FX): wings of light + halo + flash, hero back on its feet. */
+  private reviveFx() {
+    const F = REVIVE_FX
+    this.heroRig.resetPose()
+    this.heroRig.flashFill(F.heroGlow, F.heroGlowMs)
+    this.cameras.main.flash(F.flashMs, ...F.flashRgb)
+    const fx = playPfx(this, 'resurrection', this.heroSpr.x, GROUND, F.resurrection) // 👼 light, wings + halo, feathers scatter
+    if (fx) { // stays on the hero while it dashes in to attack
+      const follow = () => { if (fx.active) fx.x = this.heroSpr.x; else this.events.off('update', follow) }
+      this.events.on('update', follow)
+    }
+  }
   /** ★ คืนชีพ: once per run, a knock-out leaves the Priest at reviveHp + shield, debuffs cleared. */
   private holyRevive(): boolean {
-    if (this.hp > 0 || this.st.clRevive <= 0 || this.holyRevived) return false
     const T = KIT.clericTree
     this.holyRevived = true; this.revivedCount++
     this.hp = Math.round(this.st.maxHp * T.reviveHp)
     this.hx = { poison: 0, burn: 0, weaken: 0, armorBreak: 0, silence: 0, web: 0, slow: 0, thorn: 0, venom: 0, venomTurns: 0 }; this.syncWeb()
     this.addShield(this.st.maxHp * T.reviveShield, true)
-    this.heroRig.resetPose()
-    this.cameras.main.flash(300, 255, 243, 170)
-    playPfx(this, 'feathers', HERO_X, GROUND - 50, { scale: 1.5, speed: 1.3 }) // ✨ wings of light scatter
-    playPfx(this, 'healRing', HERO_X, GROUND, { scale: 1.2, speed: 1.4 })
+    this.reviveFx()
     this.callout('✨ คืนชีพ! แสงศักดิ์สิทธิ์ดึงกลับมา', W / 2, 200, '#fff3a0')
     sfx.win()
     return true
@@ -6623,9 +6676,10 @@ export class BattleScene extends Phaser.Scene {
       if (this.st.thorns > 0 && src && !src.dead) this.damageMon(src, Math.max(1, Math.round(absorbed * this.st.thorns)), false, '#9fe3ff', true) // tree: "โล่หนาม"
       if (n <= 0) return true
     }
+    this.castBreak(n) // v78: only a hit that got past every shield (v85: and big enough) · Q 2026-12-04: checked BEFORE the 🐍 Mana Barrier soak, so a 98% soak can't make a chant unbreakable
     let barrierBroke = false
     if (this.job.id === 'mage' && this.job.resource === 'mana' && this.res > 0 && n > 0) { // Passive 🐍 Mana Barrier (Medusa style)
-      const bp = mageBarrierParams(this.st.mgBarrierRank, this.heroWis, this.st.mgMedusaKeystone > 0, this.st.mgBarrierAbsorbAdd, this.st.mgBarrierEffAdd + this.st.j3HwAegis)
+      const bp = mageBarrierParams(this.st.mgBarrierRank, this.heroWis, this.st.mgMedusaKeystone > 0, this.st.mgBarrierEffAdd + this.st.j3HwAegis)
       const chargeMul = this.st.j3Hw > 0 && this.casts.length > 0 ? KIT3.highwizard.chargeBarrierEffMul : 1
       const soak = mageBarrierSoak(n, this.res, this.resMax(), bp.absorbPct, bp.dmgPerMana * chargeMul, bp.floorPct)
       if (soak.manaSpent > 0 || soak.absorbed > 0) {
@@ -6658,7 +6712,6 @@ export class BattleScene extends Phaser.Scene {
       this.callout('💪 ใจสู้! ยังไม่ล้ม', HERO_X + 120, GROUND - 150)
       this.burst(HERO_X, GROUND - 40, 0xffe08a, 22, 200, true)
     }
-    this.castBreak(n) // v78: only a hit that got past every shield (v85: and big enough)
     const hpBefore = this.hp
     const floor = this.ignorePainTurns > 0 || this.wlUndyingTurns > 0 ? Math.max(1, this.hpFloor) : this.hpFloor
     this.hp = Math.max(floor, this.hp - n)
@@ -6672,15 +6725,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.minHpPct = Math.min(this.minHpPct, this.hp / this.st.maxHp)
     this.damageNumber(HERO_X, GROUND - 70, n, false, '#ff7a7a')
-    if (this.holyRevive()) return true // v84 Priest ★ คืนชีพ (before the Phoenix feather)
-    if (this.hp <= 0 && this.st.revive > 0) {
-      this.st.revive--; this.revivedCount++
-      this.hp = Math.round(this.st.maxHp * Math.max(BATTLE.reviveHp, this.st.reviveHp))
-      this.callout('🍃 ขนนกฟีนิกซ์! ลุกขึ้นอีกครั้ง', HERO_X + 120, GROUND - 150)
-      this.burst(HERO_X, GROUND - 40, 0xffb347, 24, 220)
-      sfx.win()
-      return true
-    }
+    if (this.hp <= 0 && this.deathSave()) return true // ★ คืนชีพ / ★ ไม่รู้สึกเจ็บ / ขนนกฟีนิกซ์ (src/battle/death-save.ts)
     sfx.hurt()
     this.heroRig.flashFill(0xff6060, 90)
     this.tweens.add({ targets: this.heroSpr, x: HERO_X - 14, duration: 70, yoyo: true })
@@ -6747,6 +6792,7 @@ export class BattleScene extends Phaser.Scene {
       if (k === 'pickMatkPct') { this.st.matk = Math.round(this.st.matk * (1 + v)); continue }
       if (k === 'fireEvery') { this.st.fireEvery = this.st.fireEvery === 0 ? Math.max(1, v) : Math.max(1, this.st.fireEvery + v); continue }
       this.st[k] += v
+      if (k === 'revive' && v > 0) preloadPfx(this, [...REVIVE_FX.preload]) // ตายเกิด holy VFX baked before the first knock-out
       if (k === 'crit' && this.job.id === 'mage') { this.st.crit -= v; this.st.skillCrit += v } // Sage rework v1: Mage crit -> skillCrit (no spellCrit leak)
       if (k === 'lifesteal') this.st.lifesteal = Math.min(0.4, this.st.lifesteal) // Q: lifesteal cap 40%
       if (k === 'mdef') this.st.mdef = softCapDiminish(this.st.mdef) // soft-cap diminish up to hardCap
@@ -7761,25 +7807,7 @@ export class BattleScene extends Phaser.Scene {
   /** Shared knock-out check for damage that skips hurtHero (Phoenix revive still works). */
   private knockedOut() {
     if (this.ignorePainTurns > 0 || this.wlUndyingTurns > 0) { this.hp = Math.max(1, this.hp); return }
-    if (this.hp > 0 || this.holyRevive()) return
-    // Berserker ★ ไม่รู้สึกเจ็บ: โดนดาเมจถึงตาย → เลือดค้างที่ 1 HP ไม่ตาย 3 เทิร์น
-    if (this.st.j2IgnorePain > 0 && !this.ignorePainUsed && this.job.resource === 'rage') {
-      this.ignorePainUsed = true
-      this.hp = 1
-      this.ignorePainTurns = KIT2.berserker.ignorePainTurns
-      this.ignorePainDmg = 0
-      this.ignorePainRegenTurns = 0
-      this.ignorePainRegenPerTurn = 0
-      ignorePainFx(this, HERO_X, GROUND)
-      this.callout('👹 ไม่รู้สึกเจ็บ! อมตะ 3 เทิร์น', HERO_X + 120, GROUND - 150, '#ff4444')
-      return
-    }
-    if (this.st.revive > 0) {
-      this.st.revive--; this.revivedCount++
-      this.hp = Math.round(this.st.maxHp * Math.max(BATTLE.reviveHp, this.st.reviveHp))
-      this.callout('🍃 ขนนกฟีนิกซ์! ลุกขึ้นอีกครั้ง', HERO_X + 120, GROUND - 150)
-      return
-    }
+    if (this.hp > 0 || this.deathSave()) return
     sfx.die(); this.heroRig.setKnockedOut(true); this.tweens.add({ targets: this.heroSpr, angle: -90, alpha: 0.6, duration: 400 })
   }
 
@@ -8491,7 +8519,9 @@ export class BattleScene extends Phaser.Scene {
     const chant = this.casts.some((c) => c.kind === 'ult')
     for (const v of this.skillBtns) {
       const sp = this.skillSpec(v.slot), s = skillButtonState(sp.in)
-      const tag = v.slot === 's1' && this.j2?.id === 'sage' ? 'ติดตัว' : s.booked ? 'จอง' : v.slot === 'ult' && !sp.in.manual && s.ready ? 'ออโต้' : ''
+      const s1Guarded = v.slot === 's1' && this.job.resource === 'mana' && this.job.id !== 'cleric' && !swordS1On(this.job) && this.j2?.id !== 'sage'
+      const holdForUlt = (s1Guarded || v.slot === 's2' || v.slot === 's3') && s.ready && !s.booked && this.starvesUlt(sp.in.cost) // Q 2026-12-04: show why auto skips it
+      const tag = v.slot === 's1' && this.j2?.id === 'sage' ? 'ติดตัว' : s.booked ? 'จอง' : holdForUlt ? 'เก็บให้ Ult' : v.slot === 'ult' && !sp.in.manual && s.ready ? 'ออโต้' : ''
       const spin = v.slot === 'ult' && chant
       const sig = `${s.ready}|${s.short}|${s.greyed}|${s.sweep.toFixed(2)}|${s.turns}|${tag}|${sp.icon}|${sp.costTxt}|${spin}`
       if (sig === v.sig) continue
@@ -8516,7 +8546,7 @@ export class BattleScene extends Phaser.Scene {
     }
     v.cd.setText(s.turns > 0 ? String(s.turns) : '')
     v.cost.setText(costTxt).setColor(s.short ? '#ff6b6b' : '#cfe8ff')
-    v.tag.setText(tag).setColor(tag === 'จอง' ? '#ffd24a' : '#9fe3ff')
+    v.tag.setText(tag).setColor(tag === 'จอง' ? '#ffd24a' : tag === 'เก็บให้ Ult' ? '#ffb070' : '#9fe3ff')
     v.ring.clear().setVisible(s.ready && !s.booked)
     if (s.ready && !s.booked) v.ring.lineStyle(3, 0x7ff0ff, 1).strokeCircle(0, 0, r + 3)
     v.bookRing.clear()

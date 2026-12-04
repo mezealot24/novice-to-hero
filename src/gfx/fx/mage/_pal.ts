@@ -6,6 +6,8 @@ export const BARRIER_TEAL = ['#06181c', '#0e323a', '#14404a', '#24747c', '#4ee2c
 export const BARRIER_CRACK = ['#20080a', '#4d1418', '#8a242c', '#c93c44', '#ff6b6b', '#ffa49a', '#ffd8d0', '#ffffff']
 /** ✨ ศรมนต์ (Base): arcane indigo-violet -> white. */
 export const ARCANE_VIOLET = ['#0c0820', '#20164a', '#3d2a85', '#6848c4', '#9a78f0', '#c4aeff', '#e8dcff', '#ffffff']
+/** 🕯️ มนต์ถดถอย (Hex / M.DEF shred): sickly curse plum. */
+export const HEX_PLUM = ['#12060e', '#2e0c26', '#541a44', '#7e2c68', '#b04a92', '#d884bc', '#f2c4e2', '#ffffff']
 /** 🐍 สาย A (ศรสูบวิญญาณ): emerald-violet soul siphon. */
 export const SIPHON_EMERALD = ['#061c18', '#0f3d32', '#1b6b58', '#2ba386', '#4ee2c0', '#8ef4dc', '#d0fff4', '#ffffff']
 /** 🌠 สาย B (พายุศรดารา): radiant astral gold. */

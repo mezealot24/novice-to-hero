@@ -2,12 +2,13 @@
 // No image files: each effect is baked into a canvas sprite sheet the first time it is used (or by preloadPfx),
 // so the single-file build only carries code. Only effects without the stock character (meta.actor) are used.
 import type Phaser from 'phaser'
-import { clearFrame, composite, createFrame, createFx } from '../vendor/pixelfx/core/index.js'
+import { clearFrame, composite, createFrame, createFx, stockActor } from '../vendor/pixelfx/core/index.js'
 export { PAL } from '../vendor/pixelfx/core/index.js'
 import * as smite from '../vendor/pixelfx/fx/holy/smite.js'
 import * as holyPillar from '../vendor/pixelfx/fx/holy/holy-pillar.js'
 import * as healAoe from '../vendor/pixelfx/fx/holy/heal-aoe.js'
 import * as featherBurst from '../vendor/pixelfx/fx/holy/feather-burst.js'
+import * as resurrection from '../vendor/pixelfx/fx/holy/resurrection.js'
 import * as bluntHit from '../vendor/pixelfx/fx/impacts/blunt-hit.js'
 import * as critHit from '../vendor/pixelfx/fx/impacts/crit-hit.js'
 import * as groundSlam from '../vendor/pixelfx/fx/impacts/ground-slam.js'
@@ -28,6 +29,7 @@ import * as thunderclap from '../vendor/pixelfx/fx/lightning/thunderclap.js'
 import * as magicCircleCast from '../vendor/pixelfx/fx/arcane/magic-circle-cast.js'
 import * as runeCircle from '../vendor/pixelfx/fx/arcane/rune-circle.js'
 import * as arcaneMissiles from '../vendor/pixelfx/fx/arcane/arcane-missiles.js'
+import * as manaBurst from '../vendor/pixelfx/fx/arcane/mana-burst.js'
 import * as arcaneBeam from '../vendor/pixelfx/fx/arcane/arcane-beam.js'
 import * as starFall from '../vendor/pixelfx/fx/arcane/star-fall.js'
 // Loot
@@ -77,6 +79,8 @@ import { BLADE_GOLD, BLOOD_CRIMSON, EXEC_RED, SEAL_BLUE, SOLAR_ORANGE, SPIRAL_CY
 // Mage line (Mage Rework v1: Medusa Mana Barrier, ศรมนต์, Primers, Fusion, Event Horizon, Professor Reactions)
 import * as manaBarrier from './fx/mage/mana-barrier'
 import * as arcaneBolt from './fx/mage/arcane-bolt'
+import * as arcaneSigil from './fx/mage/arcane-sigil'
+import * as arcaneBurst from './fx/mage/arcane-burst'
 import * as cinderPillar from './fx/mage/cinder-pillar'
 import * as lightningOrb from './fx/mage/lightning-orb'
 import * as frostBomb from './fx/mage/frost-bomb'
@@ -88,6 +92,7 @@ import * as primerMark from './fx/mage/primer-mark'
 import * as elementWard from './fx/mage/element-ward'
 import {
   ARCANE_VIOLET,
+  HEX_PLUM,
   BARRIER_CRACK,
   BARRIER_TEAL,
   CINDER_FIRE,
@@ -139,11 +144,19 @@ export const COIN_DROP_REST = {
   10: [-56, -48, -31, -22, -5, 7, 31, 38, 45, 50],
 } as const
 
+/** The stock actor's size and feet, but no pixels and an empty mask: effects that light up "the body" (holy/resurrection)
+ *  keep their timing and layout without painting the library's stand-in character over our hero sprite. */
+function bodylessActor() {
+  const a = stockActor(2)
+  return { ...a, pixels: null, mask: { ...a.mask, data: new Uint8Array(a.mask.w * a.mask.h) } }
+}
+
 export const DEFS = {
   smite: { mod: smite, from: 0.45, until: 1.9 }, // holy light falling on one monster
   pillar: { mod: holyPillar, from: 0.5, until: 3.2 }, // a fan of light on the mark
   healRing: { mod: healAoe, until: 2.4 }, // green ring + rising plus signs
   feathers: { mod: featherBurst, until: 2.4 },
+  resurrection: { mod: resurrection, opts: { actor: bodylessActor() } }, // ตายเกิด: light pours down, wings + halo, one wingbeat, feathers scatter (no stand-in body: the hero sprite is the body)
   blunt: { mod: bluntHit }, // mace smash
   critGold: { mod: critHit, opts: { palette: GOLD_HIT } },
   critOrange: { mod: critHit },
@@ -216,7 +229,10 @@ export const DEFS = {
   manaBarrierRipple: { mod: manaBarrier, until: 0.48, opts: { mode: 'ripple' } },
   manaBarrierCrack: { mod: manaBarrier, until: 0.48, opts: { mode: 'ripple', cracked: true, palette: BARRIER_CRACK } },
   manaBarrierLoop: { mod: manaBarrier, until: 0.75, opts: { mode: 'loop' } },
-  arcaneBolt: { mod: arcaneBolt, until: 0.25 },
+  arcaneBolt: { mod: arcaneBolt, until: 0.25 }, // looping orb missile: drop the last frame (t = 0.3 repeats t = 0)
+  arcaneSigil: { mod: arcaneSigil },
+  arcaneBurst: { mod: arcaneBurst },
+  manaBurst: { mod: manaBurst, until: 1.3 }, // 🌀 Flux detonation (pixelfx arcane/mana-burst): cut once the runes have popped
   cinderPillar: { mod: cinderPillar },
   lightningOrb: { mod: lightningOrb, until: 0.55 },
   frostBomb: { mod: frostBomb, until: 0.65, opts: { mode: 'burst' } },
@@ -405,6 +421,9 @@ export const MAGE_PFX: PfxId[] = [
   'manaBarrierCrack',
   'manaBarrierLoop',
   'arcaneBolt',
+  'arcaneSigil',
+  'arcaneBurst',
+  'manaBurst',
   'cinderPillar',
   'lightningOrb',
   'frostBomb',
@@ -436,6 +455,11 @@ export const MAGE_PFX: PfxId[] = [
 export const MAGE_PFX_VARIANTS: PfxPreloadEntry[] = [
   { id: 'arcaneBolt', palette: SIPHON_EMERALD },
   { id: 'arcaneBolt', palette: STARFALL_GOLD },
+  { id: 'arcaneSigil', palette: SIPHON_EMERALD },
+  { id: 'arcaneSigil', palette: STARFALL_GOLD },
+  { id: 'arcaneBurst', palette: SIPHON_EMERALD },
+  { id: 'arcaneBurst', palette: STARFALL_GOLD },
+  { id: 'arcaneSigil', palette: HEX_PLUM },
   { id: 'elementalFusion', palette: VAPOR_ROSE },
   { id: 'elementalFusion', palette: OVERLOAD_PLASMA },
   { id: 'elementalFusion', palette: SUPERCONDUCT_CYAN },
@@ -532,6 +556,7 @@ export const BERSERKER_PFX: PfxPreloadEntry[] = [
 export { BLADE_GOLD, BLOOD_CRIMSON, EXEC_RED, SEAL_BLUE, SOLAR_ORANGE, SPIRAL_CYAN, STEEL_SILVER }
 export {
   ARCANE_VIOLET,
+  HEX_PLUM,
   BARRIER_CRACK,
   BARRIER_TEAL,
   CINDER_FIRE,
