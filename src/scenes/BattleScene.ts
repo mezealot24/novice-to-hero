@@ -61,7 +61,7 @@ import { THIEF_FX, backstabFx, daggerCrossFx, flyingKnife, knifeLandFx, knifeSto
 import { pickChainTargets, playChainLightningFx } from '../battle/lightning-vfx'
 import { RANGER_FX, arrowImpactFx, arrowProjectile, arrowRainFx, beastRoarFx, boarGuardFx, eagleEyeFx, huntMarkOn, petHitFx, type PetKind, pierceShotFx, snareTrapFx, stampedeFx, wolfRoarPalette } from '../battle/ranger-vfx'
 import { awakenAuraFx, awakenBurstFx, blockShieldFx, brandishSweepFx, castBreakFx, ccGuardFx, chargeOpenerFx, cleanseFx, cleaveFx, comboSlashFx, crimsonWaveFx, executeMarkFx, guardianUltFx, helixSpinFx, ignorePainFx, pierceHitFx, rampageAuraFx, rampageBurstFx, sealCutFx, silenceSealFx, skill2AuraFx, spearBoomerangFx, spearWaveFx, spiralPierceFx, vengeanceBurstFx, windWaveFx } from '../battle/sword-vfx'
-import { type MageLoopHandle, arcaneBarrageFx, cinderPillarFx, eventHorizonFx, frostBombFx, frostCoreLoop, fusionBurstFx, lightningOrbLoop, manaBarrierLoop, manaBarrierRippleFx, orbZapFx, profReactionFx, siphonTetherFx, starfallBarrageFx } from '../battle/mage-vfx'
+import { type MageLoopHandle, type PrimerMarkHandle, conductiveManaFx, elementWardLoop, primerMarkLoop, primerPopFx, s2CastSigilFx, s2FireballFx, s2FrostLobFx, s2OrbRiseFx, wardFlareFx, wardRetaliateFx, MAGE_FX, arcaneBarrageFx, cinderPillarFx, eventHorizonFx, frostBombFx, frostCoreLoop, fusionBurstFx, lightningOrbLoop, manaBarrierLoop, manaBarrierRippleFx, orbZapFx, profReactionFx, siphonTetherFx, starfallBarrageFx } from '../battle/mage-vfx'
 import { applyTankDr, isMonSkillTag } from '../data/tank-scale'
 
 // Side-scroll, turn-based (Capybara Go-like): the hero walks right, meets a group, and everyone
@@ -441,7 +441,7 @@ export class BattleScene extends Phaser.Scene {
     this.sageInt = tb.int; this.heroVit = tb.vit; this.heroDex = tb.dex; this.heroWis = tb.wis; this.mdPower = mageDefPower(tb.int, tb.wis, s.baseLevel); this.casts = []; this.steady = false; this.endow = 0 // Phase 5 Mage · v78 DEX lowers the chant break
     this.heroLuk = tb.luk; this.heroStr = tb.str; this.heroTopStat = Math.max(tb.str, tb.dex, tb.agi); this.pet = s.pet ?? 'hawk' // Phase 4 Archer: hawk / gadget odds read base LUK · bm_k1 highest STR/DEX/AGI
     { const wpn = itemById(s.equipped.weapon ?? ''); this.j2Weapon = !!this.j2?.mastery.ok(wpn); this.hasShield = !wpn.twoHand && !!s.equipped.offhand && s.equipped.offhand !== 'none_off'; this.dualKnife = this.hasShield && itemById(s.equipped.offhand ?? '').wtype === 'dagger' }
-    this.frenzy = 0; this.frenzyAt = 0; this.s3Cd = 0; this.s4Cd = 0; this.boomCd = 0; this.rampage = 0; this.rampageAuraStop(); this.swAwaken = 0; this.swWave = false; this.swAuraStop(); this.clearMageVfxLoops(); this.charges = 0; this.monkGrit = 0; this.asuraExhaust = 0; this.allies = []; this.allyTxt.clear(); this.chargeTxt = undefined
+    this.frenzy = 0; this.frenzyAt = 0; this.s3Cd = 0; this.s4Cd = 0; this.boomCd = 0; this.rampage = 0; this.rampageAuraStop(); this.swAwaken = 0; this.swWave = false; this.swAuraStop(); this.clearMageVfxLoops(); this.clearMageWards(); this.charges = 0; this.monkGrit = 0; this.asuraExhaust = 0; this.allies = []; this.allyTxt.clear(); this.chargeTxt = undefined
     this.s2 = this.job.id === 'novice' ? undefined : skill2Picked(s.jobTree, this.job.id); this.s2Cd = 0; this.s1Cd = 0; this.swGuard = 0
     this.buf = { guard: 0, blood: 0, hawk: 0, mshield: 0, renew: 0, bless: 0, dawnWis: 0, lootAtk: 0, lootCrit: 0 }; this.s2Count = 0
     this.mgArcaneCharges = 0; this.mgFluxUsedThisTurn = false; this.mgOrbTurns = 0; this.mgFrostBomb = false; this.mgFusionCritMana = 0; this.mgTempestExtraHits = 0; this.mgInfernoAblazeMul = 1; this.mgSageSnakeUsed = false; this.mgActiveFusions = null
@@ -856,7 +856,7 @@ export class BattleScene extends Phaser.Scene {
     this.fightTurns = 0; this.timedOut = false
     this.turnHitsCur = 0; this.turnDmgCur = 0; this.turnHitsLast = 0; this.turnHitsTotal = 0; this.turnHitsPeak = 0; this.inHeroTurn = false; this.hideTurnCombo()
     this.frenzy = 0; this.boomCd = 0; this.firstSwing = true; this.s1Weave = false; this.weaveBonus = 0; this.dodgeCdIcd = 0; this.detUsed = false; this.luckyIcd = false; this.leechLeft = this.st.maxHp * KIT.thiefLeechTurnCap; this.rampage = 0; this.rampageAuraStop(); this.swAwaken = 0; this.swWave = false; this.swAuraStop(); this.clearMageVfxLoops(); this.s1CtrDmgLeft = 0; this.kitSkillCritAdd = 0; this.knightPiercing = false; this.swHelixHits = 0; this.swVeng = 0; this.swCullBuff = 0; this.monHitsThisTurn = 0
-    this.syncMageBarrierFx()
+    this.syncMageBarrierFx(); this.syncMageWards()
     this.rgTempo = 0; this.rgComboN = 0; this.rgDodgeIcd = 0; this.rgFlee = 0; this.rgDodged = false; this.rgAmbush = false; this.rgSnatchAmp = 0; this.rgSnatchTurns = 0; this.skPlagTurns = 0; this.skFullUsed = false // P3'a Rogue: per wave · 🥷 sk_d
     this.martyrUsed = false; this.lastStandUsed = false; this.thirdHits = 0; this.j2Hurt = false; this.monkGrit = 0; this.asuraExhaust = 0; this.awakenTurns = 0; this.awakenAbsorbed = 0; this.awakenUltPow = 1; this.clearAllies() // Crusader ★ ผู้พลีชีพ once per wave · allies last one wave · Awakening resets per wave
     this.inspireUsed = false; this.inspire = 0; this.earthDone = false // ⚜️ Paladin: once per fight
@@ -1396,6 +1396,7 @@ export class BattleScene extends Phaser.Scene {
   private raiseGlacial() {
     const target = Math.round(glacialBarrierMax(this.st.mgGlacial, this.st.maxHp, this.st.matk, this.mdPower.shield) * (1 + this.st.shieldAmp))
     if (target <= 0 || this.shield >= target) return
+    if (this.shield > 0) wardFlareFx(this, HERO_X, GROUND, 'glacial') // topped up: the shell is already up (a fresh one plays its raise)
     this.shield = target
     this.floatText(HERO_X, GROUND - 100, `❄️ บาเรียน้ำแข็ง ${target}`, '#9fe3ff')
   }
@@ -1405,12 +1406,14 @@ export class BattleScene extends Phaser.Scene {
     if (r <= 0 || !src || src.dead || !icdReady(this.fightTurns, this.mdLast.shock, MAGE_DEF.static.icdTurns)) return
     this.mdLast.shock = this.fightTurns
     playPfx(this, 'zapYellow', src.spr.x, src.spr.y - src.spr.displayHeight * 0.4, { scale: 1.1, speed: 1.4 })
+    wardRetaliateFx(this, HERO_X, GROUND, 'static', src.spr)
     this.withLightning(() => this.withSrc('other', () => this.strike(src, staticCounterMul(r, this.mdPower.dmg), true, '#ffe94a')))
     if (!src.dead && Math.random() < staticShockChance(r, this.mdPower.shockAdd)) { src.gauge -= MAGE_DEF.static.shockPush; this.floatText(src.spr.x, src.spr.y - src.spr.displayHeight - 20, '⚡ ชะงัก!', '#ffe94a') }
   }
   /** 🔥 Molten Mantle + ❄️ Glacial Aegis on-hit parts (the hit landed, before the shield soaks it). */
   private mageOnHit(src: Mon) {
     if (this.st.mgMolten > 0 && !src.dead) {
+      wardRetaliateFx(this, HERO_X, GROUND, 'molten', src.spr)
       playPfx(this, 'fireball', src.spr.x, src.spr.y - src.spr.displayHeight * 0.4, { scale: 1, speed: 1.6 })
       this.withSrc('other', () => this.strike(src, moltenThornsMul(this.st.mgMolten, this.mdPower.dmg), true, '#ff8c42'))
       if (!src.dead) { src.burnStacks = Math.min(this.burnMax(), src.burnStacks + MAGE_DEF.molten.burnStacks); src.burnStackTurns = Math.max(src.burnStackTurns, PROC_RULES.burnTurns); this.dotIcon(src) }
@@ -1604,7 +1607,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.j2) mul *= j2m
     const brittle = Math.max(this.st.brittle, this.px('vsChill')) // tree: ice "เปราะ" · card เปราะน้ำแข็ง + gear/cards (the higher one)
     if (m.chill > 0 && brittle > 0) mul *= 1 + brittle
-    if (magic && m.mgPrimer === 'frost' && (m.mgPrimerTurns ?? 0) > 0) mul *= 1 + S2N.frostExp(m.mgPrimerLv ?? 0) // ❄️ Frost Exposure
+    if (magic && m.mgPrimer === 'frost' && (m.mgPrimerTurns ?? 0) > 0) { mul *= 1 + S2N.frostExp(m.mgPrimerLv ?? 0); this.primerPop(m, 'frost') } // ❄️ Frost Exposure
     const activeFus = magic && !this.isProcHit() ? this.mgActiveFusions?.get(m) : undefined
     if (activeFus && activeFus.ultHitMul > 1) mul *= activeFus.ultHitMul // 3×3 Fusion Ult hit multiplier
     const fusPierce = activeFus ? activeFus.mdefPierce : 0
@@ -1714,6 +1717,7 @@ export class BattleScene extends Phaser.Scene {
     if (magic && r.crit && m.mgPrimer === 'conductive' && (m.mgPrimerTurns ?? 0) > 0 && m.mgCondManaTurn !== this.fightTurns) {
       m.mgCondManaTurn = this.fightTurns
       this.gainRes(S2N.orbCritMana)
+      this.primerPop(m, 'conductive', true); conductiveManaFx(this, m.spr, HERO_X, GROUND)
     }
     if (magic && r.crit && this.lightningHitting && this.mgFusionCritMana > 0) {
       this.gainRes(this.mgFusionCritMana)
@@ -1746,7 +1750,37 @@ export class BattleScene extends Phaser.Scene {
   private mgBarrierFx?: MageLoopHandle
   private mgOrbFx?: MageLoopHandle
   private mgFrostCoreFx?: MageLoopHandle
+  private mgWardFx: MageLoopHandle[] = [] // ⚡🔥❄️ elemental ward auras (VFX only, live for one fight, poll their own on/off)
+  private mgPrimerFx = new Map<Mon, PrimerMarkHandle>() // Skill 2 Primer ring under each primed monster (VFX only)
+  private mgPrimerPopAt = new Map<Mon, number>()
+  private clearMageWards() { for (const h of this.mgWardFx) h.stop(); this.mgWardFx = [] }
+  /** Elemental wards show while their passive is ranked (❄️ only while a shield is up); one set per fight. */
+  private syncMageWards() {
+    this.clearMageWards()
+    if (this.job.id !== 'mage') return
+    const alive = () => this.hp > 0 && !this.over
+    if (this.st.mgStatic > 0) this.mgWardFx.push(elementWardLoop(this, HERO_X, GROUND, 'static', alive))
+    if (this.st.mgMolten > 0) this.mgWardFx.push(elementWardLoop(this, HERO_X, GROUND, 'molten', alive))
+    if (this.st.mgGlacial > 0) this.mgWardFx.push(elementWardLoop(this, HERO_X, GROUND, 'glacial', () => alive() && this.shield > 0))
+  }
+  /** Keeps the Primer ring under m in step with m.mgPrimer (called from dotIcon, which every status change goes through). */
+  private syncPrimerMark(m: Mon) {
+    const kind = !m.dead && m.spr.active && m.mgPrimer && (m.mgPrimerTurns ?? 0) > 0 ? m.mgPrimer : null
+    const cur = this.mgPrimerFx.get(m)
+    if (cur && cur.kind === kind) return
+    cur?.stop(); this.mgPrimerFx.delete(m)
+    if (kind) this.mgPrimerFx.set(m, primerMarkLoop(this, m.spr, kind))
+  }
+  /** The Primer on m did something: flare its ring (throttled per monster so multi-hits don't spam it). */
+  private primerPop(m: Mon, kind: MagePrimer, force = false) {
+    const now = this.time.now
+    if (!force && now - (this.mgPrimerPopAt.get(m) ?? -Infinity) < MAGE_FX.primer.popGapMs) return
+    this.mgPrimerPopAt.set(m, now)
+    primerPopFx(this, m.spr.x, m.spr.y, kind)
+  }
   private clearMageVfxLoops() {
+    for (const h of this.mgPrimerFx.values()) h.stop()
+    this.mgPrimerFx.clear(); this.mgPrimerPopAt.clear()
     this.mgBarrierFx?.stop(); this.mgBarrierFx = undefined
     this.mgOrbFx?.stop(); this.mgOrbFx = undefined
     this.mgFrostCoreFx?.stop(); this.mgFrostCoreFx = undefined
@@ -4643,7 +4677,8 @@ export class BattleScene extends Phaser.Scene {
       case 'mg_cinder': {
         const hasBoss = this.alive().some((x) => x.def.ai === 'boss' || !!x.def.mini)
         const tgts = this.front().slice(0, hasBoss ? 3 : 2)
-        this.burst(680, GROUND - 20, 0xff8c42, 24, 240)
+        await s2CastSigilFx(this, HERO_X, GROUND, 'fire') // 🔥 sigil at the staff, then one fireball per pillar
+        await Promise.all(tgts.map((m, i) => s2FireballFx(this, HERO_X, GROUND, m.spr.x, i * 60)))
         for (const m of tgts) {
           cinderPillarFx(this, m.spr.x, GROUND)
           this.strike(m, S2N.cinderMul(lv), true, '#ff8c42')
@@ -4671,6 +4706,9 @@ export class BattleScene extends Phaser.Scene {
       case 'mg_orb': {
         const pickOrb = () => this.bossTarget() ?? this.alive().find((x) => x.charging) ?? this.alive().sort((x, y) => y.hp - x.hp)[0]
         let t = pickOrb()
+        await s2CastSigilFx(this, HERO_X, GROUND, 'volt') // ⚡ sigil, then the orb leaves the staff and rises to zap from above
+        const orb = s2OrbRiseFx(this, HERO_X, GROUND, 640, GROUND - 155)
+        await orb.ready
         for (let i = 0; i < S2N.orbHits; i++) {
           if (!t || t.dead) { t = pickOrb(); if (!t) break }
           const m = t
@@ -4679,6 +4717,7 @@ export class BattleScene extends Phaser.Scene {
           if (!m.dead) this.applyMagePrimer(m, 'conductive', lv)
           await this.wait(70)
         }
+        orb.stop()
         if (star) {
           this.mgOrbTurns = S2N.orbStarTurns
           this.mgOrbFx?.stop(); this.mgOrbFx = lightningOrbLoop(this, 640, GROUND - 155)
@@ -4687,6 +4726,8 @@ export class BattleScene extends Phaser.Scene {
         break
       }
       case 'mg_frostbomb': {
+        await s2CastSigilFx(this, HERO_X, GROUND, 'frost') // ❄️ sigil, then the crystal is lobbed and bursts where it lands
+        await s2FrostLobFx(this, HERO_X, GROUND, 700)
         frostBombFx(this, 700, GROUND, false)
         this.burst(700, GROUND - 20, 0x9fe3ff, 30, 300)
         for (const m of this.alive()) {
@@ -4822,6 +4863,7 @@ export class BattleScene extends Phaser.Scene {
     m.mgPrimer = primer
     m.mgPrimerTurns = primer === 'ember' ? S2N.cinderPrimerTurns : primer === 'conductive' ? S2N.orbPrimerTurns : S2N.frostPrimerTurns
     m.mgPrimerLv = lv
+    this.primerPop(m, primer, true)
     this.dotIcon(m)
     if (this.st.j3Pf > 0) {
       const el: ProfMark = primer === 'ember' ? 'fire' : primer === 'conductive' ? 'lightning' : 'ice'
@@ -5568,8 +5610,9 @@ export class BattleScene extends Phaser.Scene {
     let superconductRes: MageFusionResult | undefined
     let absZeroRes: MageFusionResult | undefined
     for (const [m, res] of fusions) {
+      if (m.mgPrimer && !m.dead) this.primerPop(m, m.mgPrimer, true) // the Primer is spent into the Fusion
       m.mgPrimer = null; m.mgPrimerTurns = 0; m.mgPrimerLv = 0
-      if (!m.dead) this.dotIcon(m)
+      this.dotIcon(m)
       if (!shown.has(res.id)) {
         shown.add(res.id)
         this.callout(`${res.icon} ${res.name}!`, W / 2, 195, res.color)
@@ -5958,6 +6001,7 @@ export class BattleScene extends Phaser.Scene {
   private killMon(m: Mon) {
     if (this.maidenLinked(m)) { m.hp = maidenHpFloor(m.hp, true); return } // any direct kill (execute, blasts) waits for the Maiden
     m.dead = true
+    this.mgPrimerFx.get(m)?.stop(); this.mgPrimerFx.delete(m) // Skill 2 Primer ring goes with it
     m.deathMark = 0; m.deathMarkDmg = 0
     m.castSteady = false; m.castSkill = undefined; this.monCastFx(m, false) // a cast dies with its caster
     this.syncStackBody() // P2'b th_t1c: a dead monster's stacks no longer count
@@ -6098,7 +6142,7 @@ export class BattleScene extends Phaser.Scene {
       m.burnStackTurns--
       this.withSrc('fire', () => this.damageMon(m, Math.max(1, Math.round(m.burnStacks * magicPower(this.st) * (0.12 + this.st.burnTick) * this.dotMul())), false, '#ff8c42', true))
       const ward = moltenWardGain(this.st.mgMolten, this.st.matk, this.st.maxHp, this.shield, this.mdPower.shield) // Mage passive 🔥 Flame Ward: burn ticks feed a shield (capped)
-      if (ward > 0) { this.shield += ward; this.floatText(HERO_X, GROUND - 100, `🔥 เกราะเพลิง +${ward}`, '#ff8c42') }
+      if (ward > 0) { this.shield += ward; wardFlareFx(this, HERO_X, GROUND, 'molten'); this.floatText(HERO_X, GROUND - 100, `🔥 เกราะเพลิง +${ward}`, '#ff8c42') }
       if (!m.burnStackTurns) m.burnStacks = 0
       this.dotIcon(m)
     }
@@ -6540,6 +6584,7 @@ export class BattleScene extends Phaser.Scene {
     if (src && !src.dead) {
       this.staticCounter(src); this.mageOnHit(src) // Mage passives ⚡🔥❄️ (docs/passive_mage_3.md)
       if (src.mgPrimer === 'ember' && (src.mgPrimerTurns ?? 0) > 0) {
+        this.primerPop(src, 'ember', true) // 🌋 Ember bites back at its own carrier
         playPfx(this, 'fireball', src.spr.x, src.spr.y - src.spr.displayHeight * 0.4, { scale: 1, speed: 1.6 })
         this.withSrc('other', () => this.strike(src, S2N.cinderEmber(src.mgPrimerLv ?? 0), true, '#ff7a3c'))
         if (!src.dead) { src.burnStacks = Math.min(this.burnMax(), src.burnStacks + 1); src.burnStackTurns = Math.max(src.burnStackTurns, 3); this.dotIcon(src); this.tryAblazeDetonate(src) }
@@ -6671,6 +6716,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private dotIcon(m: Mon) {
+    if (this.mgPrimerFx.size || m.mgPrimer) this.syncPrimerMark(m) // Skill 2 Primer ring (VFX)
     if (m.dead || !m.spr.active) return // a DoT tick or card can land after the kill: its icon text is already gone (page error 'drawImage' of null)
     if (!m.dotTxt) m.dotTxt = this.add.text(0, 0, '', { fontSize: '14px' }).setOrigin(0.5).setDepth(9500)
     m.dotTxt.setText(`${(m.broken ?? 0) > 0 ? '⛓️' + m.broken : ''}${(m.mSilence ?? 0) > 0 ? '🤐' : ''}${m.burnTurns > 0 ? '🔥' : ''}${m.burnStacks > 0 ? '🔥' + m.burnStacks : ''}${m.hell > 0 ? '♨️' + m.hell : ''}${m.poison > 0 ? '☠️' + m.poison : ''}${m.chill > 0 ? '❄️' : ''}${(m.permafrost ?? 0) > 0 ? '💠' + m.permafrost : ''}${m.mark ? `[${PROF_ICON[m.mark]}${(m.markLayers ?? 1) > 1 ? '×' + m.markLayers : ''}]` : ''}${m.mgPrimer ? (m.mgPrimer === 'ember' ? '🌋' : m.mgPrimer === 'conductive' ? '🌩️' : '🧊') : ''}${(m.mgFlux ?? 0) > 0 ? '🌀' : ''}${(m.mgShredStacks ?? 0) > 0 ? '🕯️' + m.mgShredStacks : ''}${(m.mgMdefCutTurns ?? 0) > 0 ? '🧲' : ''}${m.ice > 0 ? '🧊' + m.ice : ''}${m.shield > 0 ? '🛡️' : ''}${m.atkUpTurns > 0 ? '💢' : ''}${m.weakTurns > 0 ? '😰' : ''}${(m.disarm ?? 0) > 0 ? '🧤' : ''}${m.armorBrk > 0 ? '🦴' : ''}${(m.sunderTurns ?? 0) > 0 ? '🕳️' : ''}${m.blind > 0 ? '🙈' : ''}${m.exposed > 0 ? '👁️' : ''}${m.wound > 0 ? '🩸' + m.wound : ''}${(m.goreTurns ?? 0) > 0 ? '🩸' : ''}${m.dagger > 0 ? '🔪' + m.dagger : ''}${m.stabMark > 0 ? '🗡️' : ''}${m.strip > 0 ? '🔓' : ''}${m.wet > 0 ? '💧' : ''}${(m.trueTurns ?? 0) > 0 ? '🎯' : ''}${m.huntMark > 0 ? '🏷️' : ''}${this.thMarkMon === m ? '🔻' + this.malice : ''}${(m.deathMark ?? 0) > 0 ? '💀' + m.deathMark : ''}${m.reflect > 0 ? '🔁' : ''}${m.stored > 0 ? '🔮' + Math.round(m.stored) : ''}`)
@@ -7249,7 +7295,7 @@ export class BattleScene extends Phaser.Scene {
     const left = mine()
     if (!left.length) { await this.wait(400); return { won: true, share: 1 } }
     for (const x of left) {
-      x.dead = true; x.dotTxt?.destroy(); x.dotTxt = undefined; this.monCastFx(x, false)
+      x.dead = true; this.mgPrimerFx.get(x)?.stop(); this.mgPrimerFx.delete(x); x.dotTxt?.destroy(); x.dotTxt = undefined; this.monCastFx(x, false)
       this.tweens.add({ targets: [x.spr, x.shadow], x: W + 140, duration: 520, ease: 'Quad.easeIn', onComplete: () => this.removeMon(x) })
     }
     this.callout(this.hp <= floor ? '🤕 ไม่ไหวแล้ว... มันหนีไป' : '💨 มันหนีไปแล้ว!', W / 2, 200)
