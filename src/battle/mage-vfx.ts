@@ -31,8 +31,8 @@ export interface MageLoopHandle {
 
 export const MAGE_FX = {
   barrier: { scale: 1.5, speed: 1.5, depth: 9002, yOff: -46, loopAlpha: 0.55 },
-  // ✨ ศรมนต์: sigil at the staff, an orb that flies a curved path (arcs alternate per bolt), a rune burst on impact
-  bolt: { scale: 1.9, speed: 1.3, depth: 9004, flyMs: 200, chest: 0.45, arcs: [-34, 24, -16], sigilScale: 1.6, burstScale: 1.8 },
+  // ✨ ศรมนต์: sigil at the staff, a magic missile that weaves along a curved path (arcs alternate per bolt), a rune burst on impact
+  bolt: { scale: 1.9, speed: 1.3, depth: 9004, flyMs: 200, chest: 0.45, arcs: [-34, 24, -16], weave: 7, sigilScale: 1.6, burstScale: 1.8 },
   siphon: { depth: 9005, orbSpeedMs: 170 },
   starfall: { depth: 9006, dimAlpha: 0.38, dimFadeMs: 140, dimDepth: -50, dropMs: 165 },
   cinder: { scale: 1.55, speed: 1.45, depth: 9003 },
@@ -86,7 +86,7 @@ export function manaBarrierLoop(scene: Phaser.Scene, heroX: number, groundY: num
   return makeLoopHandle(scene, spr)
 }
 
-/** ✨ ศรมนต์: an arcane sigil flares at the staff tip, the orb curves to the target chest, a rune burst on impact; resolves on impact. */
+/** ✨ ศรมนต์: an arcane sigil flares at the staff tip, a magic missile weaves to the target chest, a rune burst on impact; resolves on impact. */
 export function arcaneBarrageFx(
   scene: Phaser.Scene,
   fromX: number,
@@ -107,15 +107,18 @@ export function arcaneBarrageFx(
     palette,
   })
   if (!spr) return Promise.resolve()
-  // quadratic Bezier: the control point sits above / below the midpoint, so each orb swoops in on its own arc
+  // quadratic Bezier (the control point sits above / below the midpoint, so each missile swoops in on its own arc)
+  // plus a weave across it that dies out at both ends: the missile wriggles as it homes in
   const cx = (fromX + tx) / 2, cy = (fromY + ty) / 2 + c.arcs[idx % c.arcs.length]
+  const len = Math.hypot(tx - fromX, ty - fromY) || 1, nx = -(ty - fromY) / len, ny = (tx - fromX) / len
+  const side = idx % 2 ? -1 : 1
   const at = (u: number) => {
-    const v = 1 - u
-    return { x: v * v * fromX + 2 * v * u * cx + u * u * tx, y: v * v * fromY + 2 * v * u * cy + u * u * ty }
+    const v = 1 - u, wv = Math.sin(u * Math.PI * 2) * Math.sin(u * Math.PI) * c.weave * side
+    return { x: v * v * fromX + 2 * v * u * cx + u * u * tx + nx * wv, y: v * v * fromY + 2 * v * u * cy + u * u * ty + ny * wv }
   }
   const aim = (u: number) => {
-    const v = 1 - u
-    return Math.atan2(2 * v * (cy - fromY) + 2 * u * (ty - cy), 2 * v * (cx - fromX) + 2 * u * (tx - cx))
+    const a = at(Math.max(0, u - 0.02)), b = at(Math.min(1, u + 0.02))
+    return Math.atan2(b.y - a.y, b.x - a.x)
   }
   spr.setRotation(aim(0))
   const path = { u: 0 }
