@@ -61,7 +61,7 @@ import { THIEF_FX, backstabFx, daggerCrossFx, flyingKnife, knifeLandFx, knifeSto
 import { pickChainTargets, playChainLightningFx } from '../battle/lightning-vfx'
 import { RANGER_FX, arrowImpactFx, arrowProjectile, arrowRainFx, beastRoarFx, boarGuardFx, eagleEyeFx, huntMarkOn, petHitFx, type PetKind, pierceShotFx, snareTrapFx, stampedeFx, wolfRoarPalette } from '../battle/ranger-vfx'
 import { awakenAuraFx, awakenBurstFx, blockShieldFx, brandishSweepFx, castBreakFx, ccGuardFx, chargeOpenerFx, cleanseFx, cleaveFx, comboSlashFx, crimsonWaveFx, executeMarkFx, guardianUltFx, helixSpinFx, ignorePainFx, pierceHitFx, rampageAuraFx, rampageBurstFx, sealCutFx, silenceSealFx, skill2AuraFx, spearBoomerangFx, spearWaveFx, spiralPierceFx, vengeanceBurstFx, windWaveFx } from '../battle/sword-vfx'
-import { type MageLoopHandle, arcaneBarrageFx, cinderPillarFx, eventHorizonFx, frostBombFx, frostCoreLoop, fusionBurstFx, lightningOrbLoop, manaBarrierLoop, manaBarrierRippleFx, orbZapFx, profReactionFx, siphonTetherFx, starfallBarrageFx } from '../battle/mage-vfx'
+import { type MageLoopHandle, arcaneBarrageFx, arcaneForkFx, fluxBurstFx, hexSigilFx, starfallShockFx, tempoSigilFx, cinderPillarFx, eventHorizonFx, frostBombFx, frostCoreLoop, fusionBurstFx, lightningOrbLoop, manaBarrierLoop, manaBarrierRippleFx, orbZapFx, profReactionFx, siphonTetherFx, starfallBarrageFx } from '../battle/mage-vfx'
 import { applyTankDr, isMonSkillTag } from '../data/tank-scale'
 
 // Side-scroll, turn-based (Capybara Go-like): the hero walks right, meets a group, and everyone
@@ -4874,6 +4874,7 @@ export class BattleScene extends Phaser.Scene {
       this.mgArcaneCharges = 0
       if (this.s2Cd > 0) this.s2Cd = Math.max(0, this.s2Cd - MAGE_S1.tempoS2CdCut)
       this.floatText(HERO_X, GROUND - 155, `⏩ จังหวะเวท! +${MAGE_S1.tempoExtraBolts} ดอก`, '#ffe08a')
+      tempoSigilFx(this, HERO_X, GROUND)
     }
     const bolts = mageS1BoltCount(this.st, tempoEmpowered)
     const tempoAmp = tempoEmpowered ? 1 + this.st.mgS1Tempo : 1
@@ -4906,6 +4907,7 @@ export class BattleScene extends Phaser.Scene {
           if (this.st.mgHex > 0) { t.weakPct = Math.max(t.weakTurns > 0 ? t.weakPct : 0, this.st.mgHex); t.weakTurns = Math.max(t.weakTurns, MAGE_PASSIVE.hex.turns) }
           if (this.st.mgShred > 0) { t.mgShred = Math.max(t.mgShred ?? 0, this.st.mgShred); t.mgShredStacks = Math.min(MAGE_S1.shredMaxStacks, (t.mgShredStacks ?? 0) + 1); t.mgShredTurns = MAGE_S1.shredTurns }
           this.dotIcon(t)
+          hexSigilFx(this, t.spr)
         }
         if (!t.dead && this.st.burnDps > 0) { t.burn = this.st.burnDps; t.burnTurns = 3; this.dotIcon(t) }
         if (!t.dead && this.st.autoBurn > 0 && this.element === 'fire') { t.burnStacks = Math.min(this.burnMax(), t.burnStacks + this.st.autoBurn); t.burnStackTurns = 3; this.dotIcon(t); this.tryAblazeDetonate(t) }
@@ -4914,6 +4916,7 @@ export class BattleScene extends Phaser.Scene {
           if (adj.length) {
             const fm = adj[0]
             hitMons.add(fm)
+            arcaneForkFx(this, t.spr, fm.spr, tone)
             this.withSrc('other', () => this.strike(fm, baseMul * debuffMul * this.st.mgS1Fork, true, '#9fe3ff'))
           }
         }
@@ -4922,6 +4925,7 @@ export class BattleScene extends Phaser.Scene {
             this.mgFluxUsedThisTurn = true
             t.mgFlux = MAGE_S1.fluxTurns
             this.floatText(t.spr.x, t.spr.y - t.spr.displayHeight - 36, '🌀 Flux Burst!', '#c9a8ff')
+            fluxBurstFx(this, t.spr, this.alive().map((o) => o.spr))
             for (const o of [...this.alive()]) {
               hitMons.add(o)
               this.withSrc('other', () => this.strike(o, this.st.mgS1Flux, true, '#c9a8ff'))
@@ -4934,6 +4938,7 @@ export class BattleScene extends Phaser.Scene {
         if (this.st.mgS1Starfall > 0 && this.lastCrit) {
           for (const o of this.alive().filter((x) => x !== t).slice(0, 2)) {
             hitMons.add(o)
+            starfallShockFx(this, t.spr, o.spr)
             this.withSrc('other', () => this.strike(o, MAGE_S1.starfallShockMul, true, '#ffd27a'))
           }
         }

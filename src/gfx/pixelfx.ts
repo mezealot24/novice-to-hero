@@ -28,6 +28,7 @@ import * as thunderclap from '../vendor/pixelfx/fx/lightning/thunderclap.js'
 import * as magicCircleCast from '../vendor/pixelfx/fx/arcane/magic-circle-cast.js'
 import * as runeCircle from '../vendor/pixelfx/fx/arcane/rune-circle.js'
 import * as arcaneMissiles from '../vendor/pixelfx/fx/arcane/arcane-missiles.js'
+import * as manaBurst from '../vendor/pixelfx/fx/arcane/mana-burst.js'
 import * as arcaneBeam from '../vendor/pixelfx/fx/arcane/arcane-beam.js'
 import * as starFall from '../vendor/pixelfx/fx/arcane/star-fall.js'
 // Loot
@@ -87,6 +88,7 @@ import * as eventHorizon from './fx/mage/event-horizon'
 import * as reactionBurst from './fx/mage/reaction-burst'
 import {
   ARCANE_VIOLET,
+  HEX_PLUM,
   BARRIER_CRACK,
   BARRIER_TEAL,
   CINDER_FIRE,
@@ -218,6 +220,7 @@ export const DEFS = {
   arcaneBolt: { mod: arcaneBolt, until: 0.25 }, // looping orb missile: drop the last frame (t = 0.3 repeats t = 0)
   arcaneSigil: { mod: arcaneSigil },
   arcaneBurst: { mod: arcaneBurst },
+  manaBurst: { mod: manaBurst, until: 1.3 }, // 🌀 Flux detonation (pixelfx arcane/mana-burst): cut once the runes have popped
   cinderPillar: { mod: cinderPillar },
   lightningOrb: { mod: lightningOrb, until: 0.55 },
   frostBomb: { mod: frostBomb, until: 0.65, opts: { mode: 'burst' } },
@@ -389,6 +392,7 @@ export const MAGE_PFX: PfxId[] = [
   'arcaneBolt',
   'arcaneSigil',
   'arcaneBurst',
+  'manaBurst',
   'cinderPillar',
   'lightningOrb',
   'frostBomb',
@@ -407,6 +411,7 @@ export const MAGE_PFX_VARIANTS: PfxPreloadEntry[] = [
   { id: 'arcaneSigil', palette: STARFALL_GOLD },
   { id: 'arcaneBurst', palette: SIPHON_EMERALD },
   { id: 'arcaneBurst', palette: STARFALL_GOLD },
+  { id: 'arcaneSigil', palette: HEX_PLUM },
   { id: 'elementalFusion', palette: VAPOR_ROSE },
   { id: 'elementalFusion', palette: OVERLOAD_PLASMA },
   { id: 'elementalFusion', palette: SUPERCONDUCT_CYAN },
@@ -503,6 +508,7 @@ export const BERSERKER_PFX: PfxPreloadEntry[] = [
 export { BLADE_GOLD, BLOOD_CRIMSON, EXEC_RED, SEAL_BLUE, SOLAR_ORANGE, SPIRAL_CYAN, STEEL_SILVER }
 export {
   ARCANE_VIOLET,
+  HEX_PLUM,
   BARRIER_CRACK,
   BARRIER_TEAL,
   CINDER_FIRE,
