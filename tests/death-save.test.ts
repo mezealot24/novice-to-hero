@@ -88,12 +88,18 @@ test('Phoenix feather perk, Lich card and เพลิงอมตะ taint carr
   assert.equal(curseById('phoenix')!.mod.revive, 1)
 })
 
-test('every revive plays the holy ตายเกิด VFX', async () => {
+test('every revive plays the holy ตายเกิด VFX, in its own phoenix palette (not the Cleric dawn gold)', async () => {
   const { REVIVE_FX } = await import('../src/battle/death-save')
   const pf = readFileSync('src/gfx/pixelfx.ts', 'utf8')
-  for (const id of REVIVE_FX.pfx) assert.match(pf, new RegExp(`\\n  ${id}: \\{ mod: (holyPillar|featherBurst|healAoe)\\b`), `${id} is a holy pixelfx`)
+  for (const e of REVIVE_FX.preload) {
+    assert.match(pf, new RegExp(`\\n  ${e.id}: \\{ mod: (smite|featherBurst|healAoe)\\b`), `${e.id} is a holy pixelfx`)
+    assert.ok(e.palette.length >= 6, `${e.id} has a palette`)
+  }
+  assert.deepEqual(REVIVE_FX.preload.map((e) => e.id), ['smite', 'feathers', 'healRing'])
   const ds = body(/\n  private deathSave\(/)
   assert.match(ds.slice(ds.indexOf("pick === 'revive'")), /this\.reviveFx\(\)/, 'revive charges')
   assert.match(body(/\n  private holyRevive\(/), /this\.reviveFx\(\)/, '★ คืนชีพ')
-  assert.match(body(/\n  private reviveFx\(/), /playPfx\(this, 'pillar'/)
+  const fx = body(/\n  private reviveFx\(/)
+  assert.doesNotMatch(fx, /'pillar'/, 'the pillar of light belongs to พิพากษา / dawn')
+  for (const id of ['smite', 'feathers', 'healRing']) assert.match(fx, new RegExp(`playPfx\\(this, '${id}'[^\\n]*F\\.${id}\\)`))
 })

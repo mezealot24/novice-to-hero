@@ -436,7 +436,7 @@ export class BattleScene extends Phaser.Scene {
     else if (this.st.arHawk > 0) preloadPfx(this, ['hawkDive']) // archer talent เหยี่ยวคู่ใจ
     preloadPfx(this, ['zapYellow', 'zapBolt'])
     preloadPfx(this, COIN_PFX) // kill loot: every job sees it
-    if (this.st.revive > 0 || this.st.clRevive > 0) preloadPfx(this, [...REVIVE_FX.pfx]) // ตายเกิด holy VFX
+    if (this.st.revive > 0 || this.st.clRevive > 0) preloadPfx(this, [...REVIVE_FX.preload]) // ตายเกิด holy VFX
     if (this.j2) this.job = { ...this.job, resource: this.j2.resource ?? this.job.resource, auto: { ...this.job.auto, ...(this.j2.id === 'sage' ? { name: SAGE_S1.name, icon: SAGE_S1.icon, cost: KIT2.sage.s1Cost } : { cost: this.j2.autoCost ?? this.job.auto.cost }) }, ult: { ...this.job.ult, ...this.j2.ult, ...(this.j2.id === 'monk' && this.st.j2Asura > 0 ? { icon: '💥', name: 'อาชูร่าสไตรก์' } : {}), ...(this.j2.id === 'sage' && this.st.j3Pf > 0 ? { icon: '💎', name: 'Soul Burst' } : {}) } } // Berserker: Rage · Sage: Spellstrike Skill 1 · Ult วิวัฒน์ · Monk ★ Asura Strike
     if (this.j2?.id === 'sage') this.job = { ...this.job, attack: 'melee' } // 📖 Sage: melee basic + counters (P.ATK)
     const tb = totalBase(s)
@@ -5472,14 +5472,14 @@ export class BattleScene extends Phaser.Scene {
     }
     return false
   }
-  /** ตายเกิด VFX (holy pixelfx, REVIVE_FX): pillar of light + feathers + heal ring + gold flash, hero back on its feet. */
+  /** ตายเกิด VFX (holy pixelfx in phoenix flame, REVIVE_FX): flame smite + feathers + ember ring + orange flash, hero back on its feet. */
   private reviveFx() {
     const F = REVIVE_FX
     this.heroRig.resetPose()
     this.heroRig.flashFill(F.heroGlow, F.heroGlowMs)
     this.cameras.main.flash(F.flashMs, ...F.flashRgb)
-    playPfx(this, 'pillar', HERO_X, GROUND, F.pillar)
-    playPfx(this, 'feathers', HERO_X, GROUND + F.feathers.dy, F.feathers) // ✨ wings of light scatter
+    playPfx(this, 'smite', HERO_X, GROUND, F.smite) // 🔥 a flame bolt drops on the hero
+    playPfx(this, 'feathers', HERO_X, GROUND + F.feathers.dy, F.feathers) // 🪶 phoenix feathers scatter
     playPfx(this, 'healRing', HERO_X, GROUND, F.healRing)
   }
   /** ★ คืนชีพ: once per run, a knock-out leaves the Priest at reviveHp + shield, debuffs cleared. */
@@ -6731,7 +6731,7 @@ export class BattleScene extends Phaser.Scene {
       if (k === 'pickMatkPct') { this.st.matk = Math.round(this.st.matk * (1 + v)); continue }
       if (k === 'fireEvery') { this.st.fireEvery = this.st.fireEvery === 0 ? Math.max(1, v) : Math.max(1, this.st.fireEvery + v); continue }
       this.st[k] += v
-      if (k === 'revive' && v > 0) preloadPfx(this, [...REVIVE_FX.pfx]) // ตายเกิด holy VFX baked before the first knock-out
+      if (k === 'revive' && v > 0) preloadPfx(this, [...REVIVE_FX.preload]) // ตายเกิด holy VFX baked before the first knock-out
       if (k === 'crit' && this.job.id === 'mage') { this.st.crit -= v; this.st.skillCrit += v } // Sage rework v1: Mage crit -> skillCrit (no spellCrit leak)
       if (k === 'lifesteal') this.st.lifesteal = Math.min(0.4, this.st.lifesteal) // Q: lifesteal cap 40%
       if (k === 'mdef') this.st.mdef = softCapDiminish(this.st.mdef) // soft-cap diminish up to hardCap
