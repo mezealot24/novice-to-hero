@@ -18,6 +18,7 @@ import { cardById, cardName, cardPityMax, cardRate, cardsOfMonster, EQUIP_CARDS 
 import { CLERIC_KIT, JOBS, SPELL_VAMP, MAGE_SPELL, RES_RULES, SWORD_MANA, SWORD_S1, swordCoatFlat, swordExecMul, swordS1Lv, swordUltLv, swordS1Raw, swordWaveNow, swordAwakenUlt, type JobDef } from '../data/jobs'
 import { JOB2, PET_IDS, type Job2Def, type PetId } from '../data/jobs2'
 import { skill2Picked } from '../data/tree'
+import { REVIVE_FX, pickDeathSave, reviveHpOf } from '../battle/death-save'
 import { ALLIES, falconHitMul, fillAllies, frenzyMul, gadgetById, guardHit, hawkMul, hurtAlly, liveAllies, makeAlly, petPhysScale, readyAllies, reviveAllies, rollGadget, tauntTarget, tickAllies, TRAP_IDS, useAlly, type Ally, type AllyCtx, type GadgetId } from '../battle/allies'
 import type { Skill2Def } from '../data/skill2'
 import { canRollCrit, critPower, scaleCritMul, type CritSlot } from '../data/skill-registry'
@@ -435,6 +436,7 @@ export class BattleScene extends Phaser.Scene {
     else if (this.st.arHawk > 0) preloadPfx(this, ['hawkDive']) // archer talent เหยี่ยวคู่ใจ
     preloadPfx(this, ['zapYellow', 'zapBolt'])
     preloadPfx(this, COIN_PFX) // kill loot: every job sees it
+    if (this.st.revive > 0 || this.st.clRevive > 0) preloadPfx(this, [...REVIVE_FX.preload]) // ตายเกิด holy VFX
     if (this.j2) this.job = { ...this.job, resource: this.j2.resource ?? this.job.resource, auto: { ...this.job.auto, ...(this.j2.id === 'sage' ? { name: SAGE_S1.name, icon: SAGE_S1.icon, cost: KIT2.sage.s1Cost } : { cost: this.j2.autoCost ?? this.job.auto.cost }) }, ult: { ...this.job.ult, ...this.j2.ult, ...(this.j2.id === 'monk' && this.st.j2Asura > 0 ? { icon: '💥', name: 'อาชูร่าสไตรก์' } : {}), ...(this.j2.id === 'sage' && this.st.j3Pf > 0 ? { icon: '💎', name: 'Soul Burst' } : {}) } } // Berserker: Rage · Sage: Spellstrike Skill 1 · Ult วิวัฒน์ · Monk ★ Asura Strike
     if (this.j2?.id === 'sage') this.job = { ...this.job, attack: 'melee' } // 📖 Sage: melee basic + counters (P.ATK)
     const tb = totalBase(s)
@@ -5445,18 +5447,56 @@ export class BattleScene extends Phaser.Scene {
     this.overBursting = true
     try { this.withSrc('light', () => this.damageMon(f, Math.max(1, Math.round(Math.min(over, this.st.maxHp * T.overCap) * T.overBurst)), false, '#fff3a0')) } finally { this.overBursting = false }
   }
+  /** Knock-out (HP <= 0) from any damage path: the first death save that applies picks the hero back up (src/battle/death-save.ts).
+   *  Q 2026-12-04: hurtHero (every monster hit) used to skip Berserker ★ ไม่รู้สึกเจ็บ, so it only fired on DoT / reflect / true damage. */
+  private deathSave(): boolean {
+    const pick = pickDeathSave({
+      hp: this.hp, holyRevive: this.st.clRevive, holyUsed: this.holyRevived,
+      ignorePain: this.st.j2IgnorePain, ignorePainUsed: this.ignorePainUsed, rageJob: this.job.resource === 'rage', revive: this.st.revive,
+    })
+    if (pick === 'holy') return this.holyRevive()
+    if (pick === 'ignorePain') { // Berserker ★ ไม่รู้สึกเจ็บ: โดนดาเมจถึงตาย → เลือดค้างที่ 1 HP ไม่ตาย 3 เทิร์น
+      this.ignorePainUsed = true
+      this.hp = 1
+      this.ignorePainTurns = KIT2.berserker.ignorePainTurns
+      this.ignorePainDmg = 0
+      this.ignorePainRegenTurns = 0
+      this.ignorePainRegenPerTurn = 0
+      ignorePainFx(this, HERO_X, GROUND)
+      this.callout('👹 ไม่รู้สึกเจ็บ! อมตะ 3 เทิร์น', HERO_X + 120, GROUND - 150, '#ff4444')
+      return true
+    }
+    if (pick === 'revive') { // ขนนกฟีนิกซ์ + every other revive charge
+      this.st.revive--; this.revivedCount++
+      this.hp = reviveHpOf(this.st.maxHp, this.st.reviveHp, BATTLE.reviveHp)
+      this.reviveFx()
+      this.callout('🍃 ขนนกฟีนิกซ์! ลุกขึ้นอีกครั้ง', HERO_X + 120, GROUND - 150)
+      this.burst(HERO_X, GROUND - 40, 0xffb347, 24, 220)
+      sfx.win()
+      return true
+    }
+    return false
+  }
+  /** ตายเกิด VFX (pixelfx holy/resurrection, REVIVE_FX): wings of light + halo + flash, hero back on its feet. */
+  private reviveFx() {
+    const F = REVIVE_FX
+    this.heroRig.resetPose()
+    this.heroRig.flashFill(F.heroGlow, F.heroGlowMs)
+    this.cameras.main.flash(F.flashMs, ...F.flashRgb)
+    const fx = playPfx(this, 'resurrection', this.heroSpr.x, GROUND, F.resurrection) // 👼 light, wings + halo, feathers scatter
+    if (fx) { // stays on the hero while it dashes in to attack
+      const follow = () => { if (fx.active) fx.x = this.heroSpr.x; else this.events.off('update', follow) }
+      this.events.on('update', follow)
+    }
+  }
   /** ★ คืนชีพ: once per run, a knock-out leaves the Priest at reviveHp + shield, debuffs cleared. */
   private holyRevive(): boolean {
-    if (this.hp > 0 || this.st.clRevive <= 0 || this.holyRevived) return false
     const T = KIT.clericTree
     this.holyRevived = true; this.revivedCount++
     this.hp = Math.round(this.st.maxHp * T.reviveHp)
     this.hx = { poison: 0, burn: 0, weaken: 0, armorBreak: 0, silence: 0, web: 0, slow: 0, thorn: 0, venom: 0, venomTurns: 0 }; this.syncWeb()
     this.addShield(this.st.maxHp * T.reviveShield, true)
-    this.heroRig.resetPose()
-    this.cameras.main.flash(300, 255, 243, 170)
-    playPfx(this, 'feathers', HERO_X, GROUND - 50, { scale: 1.5, speed: 1.3 }) // ✨ wings of light scatter
-    playPfx(this, 'healRing', HERO_X, GROUND, { scale: 1.2, speed: 1.4 })
+    this.reviveFx()
     this.callout('✨ คืนชีพ! แสงศักดิ์สิทธิ์ดึงกลับมา', W / 2, 200, '#fff3a0')
     sfx.win()
     return true
@@ -6632,15 +6672,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.minHpPct = Math.min(this.minHpPct, this.hp / this.st.maxHp)
     this.damageNumber(HERO_X, GROUND - 70, n, false, '#ff7a7a')
-    if (this.holyRevive()) return true // v84 Priest ★ คืนชีพ (before the Phoenix feather)
-    if (this.hp <= 0 && this.st.revive > 0) {
-      this.st.revive--; this.revivedCount++
-      this.hp = Math.round(this.st.maxHp * Math.max(BATTLE.reviveHp, this.st.reviveHp))
-      this.callout('🍃 ขนนกฟีนิกซ์! ลุกขึ้นอีกครั้ง', HERO_X + 120, GROUND - 150)
-      this.burst(HERO_X, GROUND - 40, 0xffb347, 24, 220)
-      sfx.win()
-      return true
-    }
+    if (this.hp <= 0 && this.deathSave()) return true // ★ คืนชีพ / ★ ไม่รู้สึกเจ็บ / ขนนกฟีนิกซ์ (src/battle/death-save.ts)
     sfx.hurt()
     this.heroRig.flashFill(0xff6060, 90)
     this.tweens.add({ targets: this.heroSpr, x: HERO_X - 14, duration: 70, yoyo: true })
@@ -6706,6 +6738,7 @@ export class BattleScene extends Phaser.Scene {
       if (k === 'pickMatkPct') { this.st.matk = Math.round(this.st.matk * (1 + v)); continue }
       if (k === 'fireEvery') { this.st.fireEvery = this.st.fireEvery === 0 ? Math.max(1, v) : Math.max(1, this.st.fireEvery + v); continue }
       this.st[k] += v
+      if (k === 'revive' && v > 0) preloadPfx(this, [...REVIVE_FX.preload]) // ตายเกิด holy VFX baked before the first knock-out
       if (k === 'crit' && this.job.id === 'mage') { this.st.crit -= v; this.st.skillCrit += v } // Sage rework v1: Mage crit -> skillCrit (no spellCrit leak)
       if (k === 'lifesteal') this.st.lifesteal = Math.min(0.4, this.st.lifesteal) // Q: lifesteal cap 40%
       if (k === 'mdef') this.st.mdef = softCapDiminish(this.st.mdef) // soft-cap diminish up to hardCap
@@ -7720,25 +7753,7 @@ export class BattleScene extends Phaser.Scene {
   /** Shared knock-out check for damage that skips hurtHero (Phoenix revive still works). */
   private knockedOut() {
     if (this.ignorePainTurns > 0 || this.wlUndyingTurns > 0) { this.hp = Math.max(1, this.hp); return }
-    if (this.hp > 0 || this.holyRevive()) return
-    // Berserker ★ ไม่รู้สึกเจ็บ: โดนดาเมจถึงตาย → เลือดค้างที่ 1 HP ไม่ตาย 3 เทิร์น
-    if (this.st.j2IgnorePain > 0 && !this.ignorePainUsed && this.job.resource === 'rage') {
-      this.ignorePainUsed = true
-      this.hp = 1
-      this.ignorePainTurns = KIT2.berserker.ignorePainTurns
-      this.ignorePainDmg = 0
-      this.ignorePainRegenTurns = 0
-      this.ignorePainRegenPerTurn = 0
-      ignorePainFx(this, HERO_X, GROUND)
-      this.callout('👹 ไม่รู้สึกเจ็บ! อมตะ 3 เทิร์น', HERO_X + 120, GROUND - 150, '#ff4444')
-      return
-    }
-    if (this.st.revive > 0) {
-      this.st.revive--; this.revivedCount++
-      this.hp = Math.round(this.st.maxHp * Math.max(BATTLE.reviveHp, this.st.reviveHp))
-      this.callout('🍃 ขนนกฟีนิกซ์! ลุกขึ้นอีกครั้ง', HERO_X + 120, GROUND - 150)
-      return
-    }
+    if (this.hp > 0 || this.deathSave()) return
     sfx.die(); this.heroRig.setKnockedOut(true); this.tweens.add({ targets: this.heroSpr, angle: -90, alpha: 0.6, duration: 400 })
   }
 

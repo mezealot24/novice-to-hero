@@ -2,12 +2,13 @@
 // No image files: each effect is baked into a canvas sprite sheet the first time it is used (or by preloadPfx),
 // so the single-file build only carries code. Only effects without the stock character (meta.actor) are used.
 import type Phaser from 'phaser'
-import { clearFrame, composite, createFrame, createFx } from '../vendor/pixelfx/core/index.js'
+import { clearFrame, composite, createFrame, createFx, stockActor } from '../vendor/pixelfx/core/index.js'
 export { PAL } from '../vendor/pixelfx/core/index.js'
 import * as smite from '../vendor/pixelfx/fx/holy/smite.js'
 import * as holyPillar from '../vendor/pixelfx/fx/holy/holy-pillar.js'
 import * as healAoe from '../vendor/pixelfx/fx/holy/heal-aoe.js'
 import * as featherBurst from '../vendor/pixelfx/fx/holy/feather-burst.js'
+import * as resurrection from '../vendor/pixelfx/fx/holy/resurrection.js'
 import * as bluntHit from '../vendor/pixelfx/fx/impacts/blunt-hit.js'
 import * as critHit from '../vendor/pixelfx/fx/impacts/crit-hit.js'
 import * as groundSlam from '../vendor/pixelfx/fx/impacts/ground-slam.js'
@@ -140,11 +141,19 @@ export const COIN_DROP_REST = {
   10: [-56, -48, -31, -22, -5, 7, 31, 38, 45, 50],
 } as const
 
+/** The stock actor's size and feet, but no pixels and an empty mask: effects that light up "the body" (holy/resurrection)
+ *  keep their timing and layout without painting the library's stand-in character over our hero sprite. */
+function bodylessActor() {
+  const a = stockActor(2)
+  return { ...a, pixels: null, mask: { ...a.mask, data: new Uint8Array(a.mask.w * a.mask.h) } }
+}
+
 export const DEFS = {
   smite: { mod: smite, from: 0.45, until: 1.9 }, // holy light falling on one monster
   pillar: { mod: holyPillar, from: 0.5, until: 3.2 }, // a fan of light on the mark
   healRing: { mod: healAoe, until: 2.4 }, // green ring + rising plus signs
   feathers: { mod: featherBurst, until: 2.4 },
+  resurrection: { mod: resurrection, opts: { actor: bodylessActor() } }, // ตายเกิด: light pours down, wings + halo, one wingbeat, feathers scatter (no stand-in body: the hero sprite is the body)
   blunt: { mod: bluntHit }, // mace smash
   critGold: { mod: critHit, opts: { palette: GOLD_HIT } },
   critOrange: { mod: critHit },
