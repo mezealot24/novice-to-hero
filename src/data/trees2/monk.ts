@@ -3,7 +3,7 @@ import { node as n, rk, talent as t, type ClassTree } from '../tree-types'
 
 export const tree2: ClassTree = {
   branches: [
-    { id: 'mk_c', job: 'cleric', job2: 'monk', name: 'คอมโบ', icon: '👊', blurb: 'สายคอมโบ RO · ไต่ระดับ · ปิดฉาก' },
+    { id: 'mk_c', job: 'cleric', job2: 'monk', name: 'คอมโบ', icon: '👊', blurb: 'สายคอมโบต่อเนื่อง · ไต่ระดับ · ปิดฉาก' },
     { id: 'mk_h', job: 'cleric', job2: 'monk', name: 'หมัดแค้น', icon: '🥊', blurb: 'M.DEF / Max HP → หมัดแค้น & หมัดพิพากษา' },
     { id: 'mk_a', job: 'cleric', job2: 'monk', name: 'อสุรา', icon: '💥', blurb: 'ปราณ Mana · อาชูร่าสไตรก์' },
   ],

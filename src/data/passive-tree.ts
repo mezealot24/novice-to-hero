@@ -6,6 +6,7 @@ import { JOB_CHANGE, type JobId } from './jobs'
 import { JOB2, JOB2_RULES, type Job2Id } from './jobs2'
 import { activeJob3, JOB3_RULES, type Job3Id } from './jobs3'
 import { CLERIC_PASSIVE_TREE } from './passives/cleric'
+import { MAGE_PASSIVE_TREE } from './passives/mage'
 import { SWORDSMAN_PASSIVE_TREE } from './passives/swordsman'
 import { THIEF_PASSIVE_TREE } from './passives/thief'
 import { evalPassiveTuning } from './passive-registry'
@@ -25,6 +26,10 @@ export type PassiveSector =
   | 'ki'
   | 'aegis'
   | 'holy'
+  | 'elemental'
+  | 'arcane'
+  | 'manabastion'
+  | 'battle'
   | 'awaken'
 export interface PassiveCtx { job2?: Job2Id; job3?: Job3Id }
 
@@ -98,6 +103,7 @@ const REGISTRY: Partial<Record<JobId, { def: PassiveTreeDef; map: ReadonlyMap<st
   thief: normalizeTree(THIEF_PASSIVE_TREE),
   swordsman: normalizeTree(SWORDSMAN_PASSIVE_TREE),
   cleric: normalizeTree(CLERIC_PASSIVE_TREE),
+  mage: normalizeTree(MAGE_PASSIVE_TREE),
 }
 
 const nodeMapOf = (job: JobId): ReadonlyMap<string, PassiveNode> | undefined => REGISTRY[job]?.map

@@ -305,3 +305,22 @@ test('migrateMageRework ignores non-Mage saves and handles corrupt data safely',
   assert.deepEqual(corruptMage.jobTree, {})
   assert.deepEqual(corruptMage.job3Tree, {})
 })
+
+test('migrateMageRework v2 upgrades mageRework=1 saves and refunds deprecated mage_core1/3/5 + mage_core4 points', () => {
+  const s: SaveData = {
+    ...newSave('จอมเวท', 'human'),
+    mageRework: 1,
+    job: 'mage',
+    skillPoints: 3,
+    jobTree: { mage_core1: 5, mage_core3: 3, mage_core5: 2, mage_core4: 5 },
+  }
+  migrateMageRework(s)
+  assert.equal(s.mageRework, MAGE_REWORK_VER)
+  assert.deepEqual(s.jobTree, {})
+  assert.equal(s.skillPoints, 18)
+  assert.deepEqual(s.mageReworkRefund, { skill: 15, job2: 0, job3: 0 })
+
+  // Idempotent
+  migrateMageRework(s)
+  assert.equal(s.skillPoints, 18)
+})

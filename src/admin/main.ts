@@ -1779,6 +1779,10 @@ const SECTOR_TH: Record<string, string> = {
   ki: '🔵 ปราณ (Ki)',
   aegis: '🛡️ โล่ศรัทธา (Aegis)',
   holy: '✝️ แสงศักดิ์สิทธิ์ (Holy)',
+  elemental: '🔥 ธาตุ & ร่ายใหญ่ (Elemental)',
+  arcane: '✨ ศรมนต์ & คริเวท (Arcane)',
+  manabastion: '🐍 ปราการมานา (Mana Bastion)',
+  battle: '📖 ศาสตราวุธปราชญ์ (Battle Sage)',
   awaken: '🌟 วงแหวน Awakening (อาชีพขั้น 3)',
 }
 

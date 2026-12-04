@@ -26,7 +26,7 @@ export const tree3: ClassTree = {
     node('pf_p1', 'pf_p', 1, '💧', 'Soul Change', 3, (lv) => `Mana ที่ฟื้นล้นหลอด → แปลงเป็นโล่เวท (1 Mana = โล่ ${Math.round(KIT2.sage.rodVitShield * P.soulChangePer * lv * 10) / 10})`, (lv) => ({ j3PfSoulChange: lv })),
     node('pf_p2', 'pf_p', 2, '📜', 'Memorize', 2, (lv) => `ต้นเวฟบอสร่าย Endow ฟรีทันที (ไม่ติดคูลดาวน์)${lv >= 2 ? ' · Endow ไม่ใช้ Mana ทั้งเวฟบอส' : ''}`, (lv) => ({ j3PfMemorize: lv })),
     node('pf_p3', 'pf_p', 3, '🔁', 'Double Casting ลึก', 2, (lv) => `ลดเกณฑ์ Mana ร่ายซ้ำจาก ${pct(P.dcAt)} → ${pct(P.dcAt - 0.1 * lv)} · ยิงซ้ำแรงขึ้น +${lv * 15}%`, (lv) => ({ j3PfDcAt: 0.1 * lv, j3PfDcMul: 0.15 * lv })),
-    node('pf_p4', 'pf_p', 4, '🔮', 'Foresight', 1, () => `Ult Soul Burst เหลือ Mana ไว้ ${pct(P.foresightKeep)} · ถ้าร่ายตอน Mana ≥ ${pct(P.foresightAt)} คูลดาวน์ลดลง 1 เทิร์น`, () => ({ j3PfForesight: 1 })),
+    node('pf_p4', 'pf_p', 4, '🔮', 'Foresight', 1, () => `Ult Soul Burst เหลือพื้น Mana เพิ่มเป็น ${pct(P.foresightKeep)} · ถ้าร่ายตอน Mana ≥ ${pct(P.foresightAt)} คูลดาวน์ลดลง 1 เทิร์น`, () => ({ j3PfForesight: 1 })),
   ],
   talents: [],
 }

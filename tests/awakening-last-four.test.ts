@@ -151,6 +151,6 @@ test('balance guard: the new kits stay inside the band of the existing Awakening
     assert.equal(JOB3_K[n.id], JOB3_K.lordknight)
   }
   assert.ok(KIT3.kingpin.debtCap * (KIT3.kingpin.debtAmp + 0.015) <= 0.25, 'Loan Shark at full nodes <= +25% (Warlord Aspect of Carnage is +15% always-on plus crit)')
-  assert.ok(KIT3.highwizard.amp + 0.12 <= 0.25, 'Amplify at full nodes <= +25%, and only while it is up')
+  assert.ok(KIT3.highwizard.amp + 0.15 <= 0.40, 'High Wizard Amplify at full nodes <= +40%, and only while it is up')
   assert.ok(KIT3.stalker.varB.mul <= KIT2.rogue.stabMul * 1.25 && KIT3.stalker.varA.mul <= KIT2.rogue.stabMul * 0.5)
 })

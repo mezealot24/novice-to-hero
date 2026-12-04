@@ -409,12 +409,12 @@ test('Double Casting: below 70% no echo, at 70% yes (needs Mana to pay); Double 
   assert.equal(doubleCastReady(st0({ j3Pf: 1, j3PfDcAt: 0.2 }), 50, 100), true)
 })
 
-test('Soul Burst grows with Mana burnt; Foresight keeps 30% and cuts the CD only at >= 90%', () => {
+test('Soul Burst keeps 30% Mana safety floor (+ Soul Barrier); Foresight lifts floor to 50% and cuts CD at >= 90%', () => {
   const a = soulBurst(st0(), 40, 200), b = soulBurst(st0(), 160, 200)
-  assert.equal(a.burnt, 40); assert.equal(a.left, 0)
-  assert.ok(b.pmMul > a.pmMul)
+  assert.equal(a.burnt, 0); assert.equal(a.left, 40); assert.equal(a.barrier, 0)
+  assert.equal(b.burnt, 100); assert.equal(b.left, 60); assert.ok(b.pmMul > a.pmMul); assert.ok(b.barrier > 0)
   const f = soulBurst(st0({ j3PfForesight: 1 }), 200, 200)
-  assert.equal(f.left, 60); assert.equal(f.burnt, 140)
+  assert.equal(f.left, 100); assert.equal(f.burnt, 100)
   assert.equal(soulBurst(st0({ j3PfForesight: 1 }), 20, 200).left, 20, 'never keeps more than it has')
   assert.equal(foresightCdCut(st0({ j3PfForesight: 1 }), 180, 200), 1)
   assert.equal(foresightCdCut(st0({ j3PfForesight: 1 }), 170, 200), 0)

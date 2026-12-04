@@ -534,6 +534,24 @@ export interface Stats {
   swBloodFuryDmg: number // Keystone 🩸 สัญญาคลั่งเลือด: physical hit dmg +this while hp < maxHp * KIT.swordBloodFuryAt
   swBloodFurySelf: number // Keystone 🩸 สัญญาคลั่งเลือด downside: non-lethal current-HP cost on S1 / S3 / Ult cast
   swS3ArmorBreak: number // Notable 🔨 ทลายเกราะศึก flag (1): Skill 1 and Swordsman-line Skill 3 inflict Armor Break (KIT.swordS3BreakTurns)
+  // ----- Mage Rework v1 Phase 3: High Wizard Awakening + Mage PoE Passive Constellation -----
+  j3HwOpener: number // 🌌 hw_a1 Comet Opener: turn-1 element strike (x Pm) + primer
+  j3HwAegis: number // 🌌 hw_a2 Arcane Aegis: + Mana Barrier dmgPerMana (soak builds Amplify stacks)
+  j3HwMaxRoll: number // 🌌 hw_a3 Recognized Spell: chance (0..1) for Max Roll 1.1x while Amplify is up
+  j3HwImprison: number // 🌌 hw_a4 ★ White Imprison flag (0/1)
+  mgBarrierAbsorbAdd: number // Constellation: extra Mana Barrier absorb share
+  mgBarrierEffAdd: number // Constellation: extra Mana Barrier dmgPerMana
+  mgMedusaKeystone: number // Keystone 🐍 Medusa's Aegis flag (0/1)
+  mgHpPct: number // Constellation: % Max HP modifier (supports negative Keystone downsides)
+  mgMatkPct: number // Constellation: % M.ATK modifier
+  mgDefCut: number // Keystone 🔮 Arcane Glass downside: P.DEF cut share
+  mgArchmage: number // Keystone ⚡ Archmage Overload flag (0/1)
+  mgEquil: number // Keystone ♾️ Elemental Equilibrium flag (0/1)
+  mgSpellblade: number // Keystone ⚔️ Spellblade Conduit flag (0/1)
+  mgFusionAmp: number // Constellation: amplifies 3x3 Fusion bonuses
+  mgNoMono: number // Keystone 🔄 Prismatic Wheel downside flag (0/1): disables Mono Overcharge
+  mgSingularity: number // Awakening Keystone 🌌 Singularity Sovereign flag (0/1)
+  mgAlchemist: number // Awakening Keystone 🎓 Grand Alchemist flag (0/1)
 }
 
 /** Lifesteal cap (heroBuild clamps st.lifesteal; P2'a thief_c1 per-hit leech stays under it too). */
@@ -565,6 +583,7 @@ export const PLAYER: Stats = {
   thDeathMark: 0, thUltCdAdd: 0, thMistDr: 0, tankDr: 0, tankSkillDr: 0, thDefShieldCut: 0, thFlurryDmgCut: 0, thMobFlurry: 0, thEldritchVenom: 0, thPhysLeechCut: 0, thS3ShieldPierce: 0, thLuckyKnife: 0, // PoE Passive Tree Phase 1: Thief-Line
   swIronDr: 0, swIronAspdCut: 0, swCounterDefMul: 0, swBlockCounter: 0, swNoFlee: 0, swCleaveTaken: 0, swExecBonus: 0, swS1CdCut: 0, swUltCdAdd: 0, swBloodFuryDmg: 0, swBloodFurySelf: 0, swS3ArmorBreak: 0, // PoE Passive Tree Phase 2: Swordsman-Line
   mgBarrierRank: 0, mgS1Mana: 0, mgShred: 0, mgS1VsDebuff: 0, mgS1CastPush: 0, mgS1SnakeStar: 0, mgS1Fork: 0, mgS1Bolts: 0, mgS1Flux: 0, mgS1Tempo: 0, mgS1Starfall: 0, // Mage Rework v1
+  j3HwOpener: 0, j3HwAegis: 0, j3HwMaxRoll: 0, j3HwImprison: 0, mgBarrierAbsorbAdd: 0, mgBarrierEffAdd: 0, mgMedusaKeystone: 0, mgHpPct: 0, mgMatkPct: 0, mgDefCut: 0, mgArchmage: 0, mgEquil: 0, mgSpellblade: 0, mgFusionAmp: 0, mgNoMono: 0, mgSingularity: 0, mgAlchemist: 0, // Mage Rework Phase 3
 }
 
 export const RULES = {

@@ -354,7 +354,7 @@ for (const c of CLASS_TREES) {
 			.filter((q) => q.branch === b.id)
 			.sort((p, q) => p.tier - q.tier)) {
 			webNodes.push(
-				class1Scale({ ...stretchNode(x), parent: x.tier === 0 ? undefined : prev }, x.max),
+				class1Scale({ ...stretchNode(x), parent: x.parent ?? (x.tier === 0 ? undefined : prev) }, x.max),
 			);
 			prev = x.id;
 		}
@@ -776,6 +776,16 @@ export function lockReason(
 		return `ลง "${nodeById(node.parent)?.name ?? ""}" ก่อน`;
 	if (node.parent && node.parentLv && (t[node.parent] ?? 0) < node.parentLv)
 		return `ลง "${nodeById(node.parent)?.name ?? ""}" ให้เต็ม ${node.parentLv} ก่อน`;
+	if (node.exclusiveGroup) {
+		const other = TREE.find(
+			(x) =>
+				x.exclusiveGroup === node.exclusiveGroup &&
+				x.id !== node.id &&
+				(t[x.id] ?? 0) > 0,
+		);
+		if (other)
+			return `เลือก "${other.name}" ไปแล้ว (รีเซ็ตเพื่อเปลี่ยน)`;
+	}
 	if (node.kind === "s2root") {
 		const other = skill2Picked(t, job);
 		if (other && other.id !== node.s2)

@@ -74,6 +74,30 @@ import * as bloodSurge from './fx/sword/blood-surge'
 import * as warCry from './fx/sword/war-cry'
 import * as rampageBurst from './fx/sword/rampage-burst'
 import { BLADE_GOLD, BLOOD_CRIMSON, EXEC_RED, SEAL_BLUE, SOLAR_ORANGE, SPIRAL_CYAN, STEEL_SILVER } from './fx/sword/_pal'
+// Mage line (Mage Rework v1: Medusa Mana Barrier, ศรมนต์, Primers, Fusion, Event Horizon, Professor Reactions)
+import * as manaBarrier from './fx/mage/mana-barrier'
+import * as arcaneBolt from './fx/mage/arcane-bolt'
+import * as cinderPillar from './fx/mage/cinder-pillar'
+import * as lightningOrb from './fx/mage/lightning-orb'
+import * as frostBomb from './fx/mage/frost-bomb'
+import * as elementalFusion from './fx/mage/elemental-fusion'
+import * as eventHorizon from './fx/mage/event-horizon'
+import * as reactionBurst from './fx/mage/reaction-burst'
+import {
+  ARCANE_VIOLET,
+  BARRIER_CRACK,
+  BARRIER_TEAL,
+  CINDER_FIRE,
+  FROST_CRYSTAL,
+  ORB_VOLT,
+  OVERLOAD_PLASMA,
+  PRISM_REACT,
+  SIPHON_EMERALD,
+  STARFALL_GOLD,
+  SUPERCONDUCT_CYAN,
+  VAPOR_ROSE,
+  VOID_HORIZON,
+} from './fx/mage/_pal'
 import { WOOD_GOLD } from './fx/archer/arrow-shot'
 import { PW_SHEETS, isPwId, pwKey, pwReady, type PwSheet } from './pw-sheets'
 export { WOOD_GOLD }
@@ -185,6 +209,19 @@ export const DEFS = {
   bloodSurge: { mod: bloodSurge },
   warCry: { mod: warCry },
   rampageBurst: { mod: rampageBurst },
+  // Mage line
+  manaBarrierRipple: { mod: manaBarrier, until: 0.48, opts: { mode: 'ripple' } },
+  manaBarrierCrack: { mod: manaBarrier, until: 0.48, opts: { mode: 'ripple', cracked: true, palette: BARRIER_CRACK } },
+  manaBarrierLoop: { mod: manaBarrier, until: 0.75, opts: { mode: 'loop' } },
+  arcaneBolt: { mod: arcaneBolt, until: 0.25 },
+  cinderPillar: { mod: cinderPillar },
+  lightningOrb: { mod: lightningOrb, until: 0.55 },
+  frostBomb: { mod: frostBomb, until: 0.65, opts: { mode: 'burst' } },
+  frostCore: { mod: frostBomb, until: 0.75, opts: { mode: 'core' } },
+  elementalFusion: { mod: elementalFusion },
+  eventHorizon: { mod: eventHorizon },
+  profReaction: { mod: reactionBurst, opts: { kind: 'reaction' } },
+  profConvergence: { mod: reactionBurst, opts: { kind: 'convergence' } },
   // Loot: a kill goes up in a poof and coins bounce out. Cut once they settle (~1.25 s); the battle then flies
   // them to the zeny counter. One bake per coin count (the count is an option, not a palette).
   coinDrop3: { mod: coinDrop, until: COIN_DROP_UNTIL, opts: { coins: 3 } },
@@ -326,7 +363,7 @@ export const COIN_PFX: PfxId[] = Object.values(COIN_DROP_IDS)
 /** Every effect the Cleric line (Cleric · Crusader · Monk · Paladin) can show. */
 export const CLERIC_PFX: PfxId[] = ['smite', 'pillar', 'healRing', 'feathers', 'blunt', 'critGold', 'critOrange', 'slam', 'zap']
 
-/** Every effect the Mage line (Mage · Wizard · Sage) can show across all 4 elements. */
+/** Every effect the Mage line (Mage · Wizard · Sage · High Wizard · Professor) can show. */
 export const MAGE_PFX: PfxId[] = [
   'fireball',
   'fireTornado',
@@ -342,6 +379,33 @@ export const MAGE_PFX: PfxId[] = [
   'arcaneMissiles',
   'arcaneBeam',
   'starFall',
+  'manaBarrierRipple',
+  'manaBarrierCrack',
+  'manaBarrierLoop',
+  'arcaneBolt',
+  'cinderPillar',
+  'lightningOrb',
+  'frostBomb',
+  'frostCore',
+  'elementalFusion',
+  'eventHorizon',
+  'profReaction',
+  'profConvergence',
+]
+
+/** Palette-swapped Mage VFX variants preloaded alongside MAGE_PFX. */
+export const MAGE_PFX_VARIANTS: PfxPreloadEntry[] = [
+  { id: 'arcaneBolt', palette: SIPHON_EMERALD },
+  { id: 'arcaneBolt', palette: STARFALL_GOLD },
+  { id: 'elementalFusion', palette: VAPOR_ROSE },
+  { id: 'elementalFusion', palette: OVERLOAD_PLASMA },
+  { id: 'elementalFusion', palette: SUPERCONDUCT_CYAN },
+  { id: 'elementalFusion', palette: CINDER_FIRE },
+  { id: 'elementalFusion', palette: ORB_VOLT },
+  { id: 'elementalFusion', palette: FROST_CRYSTAL },
+  { id: 'profReaction', palette: VAPOR_ROSE },
+  { id: 'profReaction', palette: OVERLOAD_PLASMA },
+  { id: 'profReaction', palette: SUPERCONDUCT_CYAN },
 ]
 
 /** Every effect the Archer line can show (the palette variants are the poison / ricochet arrows). */
@@ -427,3 +491,18 @@ export const BERSERKER_PFX: PfxPreloadEntry[] = [
 ]
 
 export { BLADE_GOLD, BLOOD_CRIMSON, EXEC_RED, SEAL_BLUE, SOLAR_ORANGE, SPIRAL_CYAN, STEEL_SILVER }
+export {
+  ARCANE_VIOLET,
+  BARRIER_CRACK,
+  BARRIER_TEAL,
+  CINDER_FIRE,
+  FROST_CRYSTAL,
+  ORB_VOLT,
+  OVERLOAD_PLASMA,
+  PRISM_REACT,
+  SIPHON_EMERALD,
+  STARFALL_GOLD,
+  SUPERCONDUCT_CYAN,
+  VAPOR_ROSE,
+  VOID_HORIZON,
+}

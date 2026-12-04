@@ -76,14 +76,14 @@ export interface MageBarrierSoak {
   broke: boolean
 }
 
-export function mageBarrierParams(rank: number, wis: number, keystone = false) {
+export function mageBarrierParams(rank: number, wis: number, keystone = false, extraAbsorb = 0, extraEff = 0) {
   const r = Math.max(0, Math.min(MAGE_BARRIER.maxRank, Math.floor(rank)))
   const wisEff = Math.min(MAGE_BARRIER.wisEffCap, Math.max(0, wis - STAT_RULES.start) * MAGE_BARRIER.wisEffPer)
   const absorbPct = Math.min(
     MAGE_BARRIER.maxAbsorbCap,
-    MAGE_BARRIER.baseAbsorb + r * MAGE_BARRIER.absorbPerRank + (keystone ? MAGE_BARRIER.keystoneAbsorbAdd : 0),
+    MAGE_BARRIER.baseAbsorb + r * MAGE_BARRIER.absorbPerRank + (keystone ? MAGE_BARRIER.keystoneAbsorbAdd : 0) + extraAbsorb,
   )
-  const dmgPerMana = MAGE_BARRIER.baseEff + r * MAGE_BARRIER.effPerRank + wisEff + (keystone ? MAGE_BARRIER.keystoneEffAdd : 0)
+  const dmgPerMana = Math.max(0.5, MAGE_BARRIER.baseEff + r * MAGE_BARRIER.effPerRank + wisEff + (keystone ? MAGE_BARRIER.keystoneEffAdd : 0) + extraEff)
   const floorPct = keystone ? MAGE_BARRIER.keystoneFloorPct : MAGE_BARRIER.floorPct
   return { absorbPct, dmgPerMana, floorPct }
 }
@@ -922,13 +922,15 @@ export const KIT3 = {
     ovlMul: 0.9, ovlBreak: 1, // 💥 Overload 🔥+⚡: every monster x Pm + armor break turns
     supMul: 1.0, supShred: 0.25, supTurns: 2, supPush: 15, // 🧲 Superconduct ⚡+❄️: x Pm + DEF/M.DEF shred (sunder) + boss gauge push
     burstAtk: 2.2, burstPerMana: 0.04, // 💎 Soul Burst: P.ATK smash + (this x Mana burnt) x Pm
+    burstFloorPct: 0.3, burstShieldShare: 0.35, // 🐍 Medusa compatibility: Soul Burst keeps 30% Max Mana safety floor & converts 35% burnt Mana to Soul Barrier
+    grandResCrit: 0.25, grandResAmp: 0.2, // 🌋 Grand Resonance: Elemental Field + Skill 2 Primer -> reaction crit +25%, dmg +20%
     varA: { hits: 3, per: 0.02, cap: 0.2, branch: 'sg_a' as const }, // 👊 Spell Fist: the next N basic swings rotate 🔥→⚡→❄️
     varB: { turns: 3, per: 0.02, cap: 0.2, branch: 'byEndow' as const }, // 🌋 Elemental Field: N hero turns, marks every monster each turn start · branch = the Endow element's perk branch (battle)
     fieldBranch: { fire: 'sg_f', lightning: 'sg_l', ice: 'sg_i' } as const,
     leg: { crossCap: 0, guardCap: 0, hpCap: 0, cross: 'sg_f' as const, guard: 'sg_l' as const, hp: 'sg_i' as const }, // ⚔️ ตำนาน here is mechanics, not raw stats: caps 0 keep the shared loop inert
     legFireStep: 3, legLightStep: 4, legIceStep: 3, // ⚔️ legacy: +1 burn / +1 chain / +1 Permafrost per this many points in sg_f / sg_l / sg_i
     heirNeed: 6, convergeMul: 1.2, convergeAmp: 0.3, // 👑 สืบสาน · 🔺 Convergence: all monsters x Pm + reactions x(1 + amp) for the rest of the wave
-    foresightKeep: 0.3, foresightAt: 0.9, // 🔮 Foresight: Soul Burst keeps this Mana share · cast at >= this share = Ult CD -1
+    foresightKeep: 0.5, foresightAt: 0.9, // 🔮 Foresight: Soul Burst keeps 50% Mana share · cast at >= this share = Ult CD -1
     soulChangePer: 0.5, // 💧 Soul Change: Mana past max -> ward of overflow x KIT2.sage.rodVitShield x this x Lv
     chainSpread: 1, // 💥 ลูกโซ่ธาตุ: a monster killed by a reaction hands its mark to this many neighbours
   },
@@ -956,13 +958,17 @@ export const KIT3 = {
     leg: { crossCap: 0.15, guardCap: 0.03, hpCap: 0.09, cross: 'mb_p' as const, guard: 'mb_e' as const, hp: 'mb_d' as const }, // legacy guard = Execute line here
     heirNeed: 6, gospelHealMax: 5, openerChill: 1, // opener: poison stacks (node) + chill turns
   },
-  // 🌌 High Wizard (Wizard Awakening): a released big spell leaves Amplify, the ult drags a gravity field behind it
+  // 🌌 High Wizard (Wizard Awakening): Mystical Amplification (+50% Mana Barrier eff while charging + free ศรมนต์), Event Horizon (absorbs Primers)
   highwizard: {
-    amp: 0.12, ampTurns: 2, castTakenMul: 0.5, // 🌌 Mystical Amplification: after Storm Gust / the Ult lands, magic damage + for N hero turns · charge-turn damage penalty x this
-    gravMul: 0.7, gravPierce: 0.3, gravPush: 10, // ✨ Gravitation Field: after the Ult, every monster x Pm through part of M.DEF + boss gauge push · root u3Pow multiplies it
-    varA: { hits: 1, heirHits: 1, vsChill: 0.25, per: 0.02, cap: 0.2, branch: 'wz_i' as const }, // ❄️ Frost Nova: Storm Gust +hits · + damage on chilled / frozen monsters · +2% per พายุหิมะ point
-    varB: { hits: 6, mul: 0.7, push: 6, per: 0.02, cap: 0.2, branch: 'wz_l' as const }, // ⚡ Jupitel Thunder: one target (boss first), N bolts, gauge push per bolt · +2% per สายฟ้าเทพ point
-    leg: { crossCap: 0.15, guardCap: 0.06, hpCap: 0.09, cross: 'byBest' as const, guard: 'byBest' as const, hp: 'byBest' as const }, // legacy reads the Wizard element branch with the most points · guard = M.DEF here
+    amp: 0.25, ampTurns: 2, castTakenMul: 0.5, chargeBarrierEffMul: 1.5, // 🌌 Mystical Amplification: after big spell -> +25% magic dmg for 2 turns; while charging -> +50% Mana Barrier dmgPerMana
+    gravMul: 0.85, gravPierce: 0.35, gravPush: 15, gravDrainBase: 4, // ✨ Event Horizon: after Ult, crushes all x Pm through 35% M.DEF + boss gauge push + base Mana drain
+    openerMul: 0.55, // ☄️ hw_a1 Comet Opener: turn 1 strike x Pm * lv + Primer
+    aegisEffPer: 0.3, aegisAmpMax: 0.15, aegisAmpPerDmgPct: 0.5, // 🐍 hw_a2 Arcane Aegis: +0.3*lv dmgPerMana; soaked dmg builds Amplify stack up to +15%
+    recognizedRollMul: 1.1, // 🔮 hw_a3 Recognized Spell: Max Roll x1.1 while Amplify is active
+    imprisonHpAt: 0.35, imprisonDr: 0.85, imprisonTurns: 1, imprisonManaPct: 0.4, imprisonNovaMul: 1.5, // 💎 hw_a4 ★ White Imprison
+    varA: { hits: 1, heirHits: 1, vsChill: 0.3, shatterSplash: 0.5, per: 0.02, cap: 0.2, branch: 'wz_i' as const }, // ❄️ Absolute Zero
+    varB: { hits: 7, mul: 0.75, push: 8, boltEvery: 2, per: 0.02, cap: 0.2, branch: 'wz_l' as const }, // ⚡ Jupitel Overdrive
+    leg: { crossCap: 0.15, guardCap: 0.06, hpCap: 0.09, cross: 'byBest' as const, guard: 'byBest' as const, hp: 'byBest' as const }, // legacy reads best Wizard element branch · guard = M.DEF
     bestOf: ['wz_m', 'wz_l', 'wz_i'] as const,
     heirNeed: 6,
   },
@@ -1061,11 +1067,23 @@ export const doubleCastReady = (st: Pick<Stats, 'j3Pf' | 'j3PfDcAt'>, mana: numb
   st.j3Pf > 0 && maxMana > 0 && mana >= KIT3.professor.dcCost && mana / maxMana >= doubleCastAt(st)
 /** 🔁 Echo power share (pf_p3 adds). */
 export const doubleCastMul = (st: Pick<Stats, 'j3PfDcMul'>) => KIT3.professor.dcMul + st.j3PfDcMul
-/** 💎 Soul Burst: Mana burnt (Foresight keeps a share) and the two smash multipliers (P.ATK hit · magic hit add-on x Pm). */
+/** 💎 Soul Burst: Mana burnt (30% base safety floor, Foresight 50%) -> smash multipliers + Soul Barrier. */
 export function soulBurst(st: Pick<Stats, 'j3PfForesight'>, mana: number, maxMana: number) {
-  const P = KIT3.professor, keep = st.j3PfForesight > 0 ? Math.min(Math.round(mana), Math.round(maxMana * P.foresightKeep)) : 0
+  const P = KIT3.professor
+  const keepPct = st.j3PfForesight > 0 ? P.foresightKeep : P.burstFloorPct
+  const keep = Math.min(Math.round(mana), Math.round(maxMana * keepPct))
   const burnt = Math.max(0, Math.round(mana) - keep)
-  return { burnt, left: Math.round(mana) - burnt, atkMul: P.burstAtk, pmMul: P.burstPerMana * burnt }
+  const barrier = Math.round(burnt * P.burstShieldShare * KIT2.sage.rodVitShield)
+  return { burnt, left: Math.round(mana) - burnt, atkMul: P.burstAtk, pmMul: P.burstPerMana * burnt, barrier }
+}
+/** ♾️ Elemental Equilibrium Keystone: +30% dmg if element differs from previous cast, -15% if repeated. */
+export const mageEquilMul = (enabled: boolean, prev: string | null, next: string | null): number =>
+  enabled && prev && next ? (prev !== next ? 1.3 : 0.85) : 1
+/** ⚡ Archmage Overload Keystone: +50% Mana cost and +25% of paid Mana as flat magic damage. */
+export function archmageOverload(enabled: boolean, baseCost: number) {
+  if (!enabled || baseCost <= 0) return { cost: Math.max(0, baseCost), flatBonus: 0 }
+  const cost = Math.ceil(baseCost * 1.5)
+  return { cost, flatBonus: Math.round(cost * 0.25) }
 }
 /** 🔮 Foresight: Soul Burst cast with this much Mana (before paying the Ult) takes 1 turn off the Ult cooldown. */
 export const foresightCdCut = (st: Pick<Stats, 'j3PfForesight'>, manaBefore: number, maxMana: number) =>
@@ -1438,7 +1456,7 @@ export function skill2Info(k: Skill2Def, st: Stats): InfoRow[] {
       break
     }
     case 'sw_blood': add('ดูดเลือด + ดูดเลือดสกิล', `+${pct(S2N.bloodVamp(lv))} · ${S2N.bloodTurns} เทิร์น`); add('ระหว่างเลือดเดือด', `โดนตีแรงขึ้น +${pct(S2N.bloodTaken)}${SPELL_VAMP.bloodCut > 0 ? ` · ดาเมจสกิล/ult −${pct(SPELL_VAMP.bloodCut)}` : ''}${star ? ` · ATK +${pct(S2N.bloodAtk)}` : ''}`); break
-    case 'sw_taunt': add('📣 ยั่วยุฉีกเกราะ (RO Provoke)', `มอนโดนกายภาพแรงขึ้น +${pct(S2N.tauntVuln(lv))} · เกราะแตก ${S2N.tauntBreakTurns(star)} เทิร์น (มอนคลั่งตีแรง +${pct(S2N.tauntEnrage)}) · ${S2N.tauntTurns(star)} เทิร์น`); add('🌀 เร่งพายุสวนกลับ + สวนแรงขึ้น', `นับฮิตพายุ ×${S2N.tauntHelixMult} · สวนแรง +${pct(S2N.tauntCtrAmp)}`); if (star) add('★ ท้าซ้ำ', `ตัดร่ายทันที · ฟื้น Resource +${S2N.tauntStarRes} · โล่ ${shield(st, st.maxHp * S2N.tauntStarShield)}`); break
+    case 'sw_taunt': add('📣 ยั่วยุฉีกเกราะ', `มอนโดนกายภาพแรงขึ้น +${pct(S2N.tauntVuln(lv))} · เกราะแตก ${S2N.tauntBreakTurns(star)} เทิร์น (มอนคลั่งตีแรง +${pct(S2N.tauntEnrage)}) · ${S2N.tauntTurns(star)} เทิร์น`); add('🌀 เร่งพายุสวนกลับ + สวนแรงขึ้น', `นับฮิตพายุ ×${S2N.tauntHelixMult} · สวนแรง +${pct(S2N.tauntCtrAmp)}`); if (star) add('★ ท้าซ้ำ', `ตัดร่ายทันที · ฟื้น Resource +${S2N.tauntStarRes} · โล่ ${shield(st, st.maxHp * S2N.tauntStarShield)}`); break
     case 'ar_rain': add(`ดาเมจ/ตัว (ทุกตัว ×${S2N.rainWaves(star)} รอบ)`, hitText(st, S2N.rainMul(lv), false)); break
     case 'ar_hawk': add('คริเพิ่ม', `+${pct(S2N.hawkCrit(lv))} → รวม ${pct(st.crit + S2N.hawkCrit(lv))} · ${S2N.hawkTurns} เทิร์น`); if (star) add('ดาเมจคริ', `+${pct(S2N.hawkCritDmg)}`); break
     case 'ar_trap': add(star ? 'ดาเมจ/ตัว (ทุกตัว)' : 'ดาเมจตัวหน้า', hitText(st, S2N.trapMul, false)); add('ผลักเทิร์น', `${S2N.trapPush(lv)}`); break

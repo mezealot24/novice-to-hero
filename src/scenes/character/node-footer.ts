@@ -96,7 +96,9 @@ export function renderSelectedNodeFooter(scene: CharacterScene) {
 		tier === 1
 			? n.kind === "s2root"
 				? "ทักษะ 2 · ขั้น 1"
-				: "ขั้น 1"
+				: n.exclusiveGroup
+					? "เลือก 1 ธาตุ · ขั้น 1"
+					: "ขั้น 1"
 			: tier === 2
 				? n.kind === "pow2"
 					? s3

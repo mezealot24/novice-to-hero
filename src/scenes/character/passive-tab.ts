@@ -83,6 +83,10 @@ const SECTOR_META: Readonly<
 	ki: { label: "🔵 ปราณ", color: 0x5ea8f5, hex: "#9fd4ff", lx: 335, ly: -395 },
 	aegis: { label: "🛡️ โล่ศรัทธา", color: 0x52c7e0, hex: "#8ce4f8", lx: 345, ly: 395 },
 	holy: { label: "✝️ แสงศักดิ์สิทธิ์", color: 0xc9a4ff, hex: "#e0caff", lx: -335, ly: 410 },
+	elemental: { label: "🔥 ธาตุ & ร่ายใหญ่", color: 0xf08c42, hex: "#ffbd7a", lx: -335, ly: -395 },
+	arcane: { label: "✨ ศรมนต์ & คริเวท", color: 0xc9a4ff, hex: "#e0caff", lx: 335, ly: -395 },
+	manabastion: { label: "🐍 ปราการมานา", color: 0x4ee2c0, hex: "#8ef4dc", lx: 345, ly: 395 },
+	battle: { label: "📖 ศาสตราวุธปราชญ์", color: 0x5ea8f5, hex: "#9fd4ff", lx: -335, ly: 410 },
 	awaken: { label: "🌟 ตื่นรู้", color: 0xffc85a, hex: "#ffd98a", lx: 0, ly: 0 }, // labels per 3rd job: AWAKEN_LABELS
 };
 
@@ -110,6 +114,11 @@ const TAG_THAI: Readonly<Record<string, string>> = {
 	aegis: "โล่",
 	holy: "แสง",
 	heal: "ฮีล",
+	elemental: "ธาตุ",
+	arcane: "ศรมนต์",
+	mana: "ปราการ",
+	battle: "ปราชญ์",
+	fusion: "ผสานธาตุ",
 	s1: "ทักษะ 1",
 	s3: "ทักษะ 3",
 	ult: "Ult",
@@ -128,6 +137,8 @@ const AWAKEN_LABELS: readonly { job3: Job3Id; x: number; y: number; glowY: numbe
 	{ job3: "warlord", x: 0, y: 722, glowY: 575 },
 	{ job3: "champion", x: 0, y: -718, glowY: -575 },
 	{ job3: "paladin", x: 0, y: 722, glowY: 575 },
+	{ job3: "highwizard", x: 0, y: -718, glowY: -575 },
+	{ job3: "professor", x: 0, y: 722, glowY: 575 },
 ];
 
 /** "🔒 ปลดเมื่อเป็น 🥷 Stalker" for an Awakening node the hero can't use yet (undefined when open). */

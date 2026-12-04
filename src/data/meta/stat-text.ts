@@ -216,6 +216,23 @@ const CLASS_STAT_LABEL: Partial<
 	j3PfDcAt: ["เกณฑ์ Double Casting ลดลง", pc],
 	j3PfDcMul: ["Double Casting ยิงซ้ำแรง", pc],
 	j3PfForesight: ["Foresight", () => "เปิด"],
+	j3HwOpener: ["Comet Opener (x Pm)", (n) => `${n}x`],
+	j3HwAegis: ["Arcane Aegis (Dmg/Mana)", (n) => `+${n.toFixed(1)}`],
+	j3HwMaxRoll: ["Recognized Spell", pc],
+	j3HwImprison: ["White Imprison", () => "เปิด"],
+	mgBarrierAbsorbAdd: ["ดูดซับปราการมานา", pc],
+	mgBarrierEffAdd: ["ประสิทธิภาพปราการมานา", (n) => `+${n.toFixed(2)}`],
+	mgMedusaKeystone: ["Aegis of Mana", () => "เปิด"],
+	mgHpPct: ["HP สูงสุด (%)", pc],
+	mgMatkPct: ["M.ATK (%)", pc],
+	mgDefCut: ["P.DEF ลดลง", pc],
+	mgArchmage: ["Archmage Overload", () => "เปิด"],
+	mgEquil: ["Elemental Equilibrium", () => "เปิด"],
+	mgSpellblade: ["Spellblade Conduit", () => "เปิด"],
+	mgFusionAmp: ["ดาเมจ Fusion", pc],
+	mgNoMono: ["งด Mono Overcharge", () => "เปิด"],
+	mgSingularity: ["Singularity Sovereign", () => "เปิด"],
+	mgAlchemist: ["Grand Alchemist", () => "เปิด"],
 };
 /** "STR +3 · P.ATK +8 · ดูดเลือด +6%" */
 /** A stat line split in two: the upside, and the 💀 curse (every negative number). `force` defaults to "is a unique": plain gear has no curse. */

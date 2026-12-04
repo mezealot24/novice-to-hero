@@ -16,12 +16,12 @@ export interface PetDossierEntry {
 export const PET_DOSSIER_I18N: Record<PetId, PetDossierEntry> = {
   hawk: {
     name: '🦅 เหยี่ยวเวหา',
-    title: 'เจ้าเวหาสายนก RO',
+    title: 'เจ้าเวหาสายเหยี่ยว',
     roleTag: 'โอกาสออกตาม LUK · แรงจาก INT (M.ATK) · ทะลุ DEF 🏷️',
     stanceName: '🏹 สถิตเวหา (Skyhunter Stance)',
     stanceDesc:
       'เพิ่ม LUK +15 (ขยายเพดานนกโฉบ 75%), HIT +15 (+0.25*DEX), Crit +6%\nแปลง 20% DEX เสริมพลังนก · ตีเป้า 🏷️ เมิน Flee และคริแรง +18%',
-    critReaction: '⚡ โฉบ RO True DMG (หลักจาก INT/M.ATK ทะลุ DEF/MDEF) + แปะ 🏷️ Mark 2 เทิร์น',
+    critReaction: '⚡ โฉบ True DMG (หลักจาก INT/M.ATK ทะลุ DEF/MDEF) + แปะ 🏷️ Mark 2 เทิร์น',
     packContribution:
       'โอกาสโฉบขึ้นกับ LUK · ดาเมจหลักมาจาก INT/M.ATK ทะลุเกราะ 100% · ฮิตที่ 3 ติด 🙈 ตาบอด · แปะ Mark สั่งหมาป่าลุยทันที',
     activeBadge: '✅ คู่หูพรานประจำการ',

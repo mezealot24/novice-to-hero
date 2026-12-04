@@ -193,12 +193,19 @@ export function buildTier1(scene: CharacterScene, w: WebBuild) {
 		);
 	}
 
-	const pos1 = new Map<string, { x: number; y: number; isUlt?: boolean }>();
+	const pos1 = new Map<string, { x: number; y: number; w: number; isUlt?: boolean; coreChild?: boolean }>();
 	const top1 = curY + 26;
 	cols1.forEach((c, i) =>
-		c.cells.forEach((q) =>
-			pos1.set(q.n.id, { x: cx1(i), y: top1 + q.row * rh, isUlt: c.isUlt }),
-		),
+		c.cells.forEach((q) => {
+			const coreChild = c.group === "core" && !!q.n.parent;
+			pos1.set(q.n.id, {
+				x: cx1(i) + (coreChild ? 6 : 0),
+				y: top1 + q.row * rh,
+				w: cw1 - (coreChild ? 6 : 0),
+				isUlt: c.isUlt,
+				coreChild,
+			});
+		}),
 	);
 
 	const edgeG1 = scene.add.graphics();
@@ -208,13 +215,17 @@ export function buildTier1(scene: CharacterScene, w: WebBuild) {
 			pp = n.parent ? pos1.get(n.parent) : undefined;
 		if (!pp) continue;
 		const active = (t1[id] ?? 0) > 0;
-		edgeG1
-			.lineStyle(active ? 3 : 2, active ? COLORS.gold : 0x2e3558, 1)
-			.lineBetween(pp.x + cw1 / 2, pp.y + nh, p.x + cw1 / 2, p.y);
-		if (active)
-			edgeG1
-				.lineStyle(1, 0xfff6c7, 0.8)
-				.lineBetween(pp.x + cw1 / 2, pp.y + nh, p.x + cw1 / 2, p.y);
+		const drawSeg = (x1: number, y1: number, x2: number, y2: number) => {
+			edgeG1.lineStyle(active ? 3 : 2, active ? COLORS.gold : 0x2e3558, 1).lineBetween(x1, y1, x2, y2);
+			if (active) edgeG1.lineStyle(1, 0xfff6c7, 0.8).lineBetween(x1, y1, x2, y2);
+		};
+		if (p.coreChild) {
+			const gx = pp.x + 2, gy0 = pp.y + nh, gy1 = p.y + nh / 2;
+			drawSeg(gx, gy0, gx, gy1);
+			drawSeg(gx, gy1, p.x, gy1);
+		} else {
+			drawSeg(pp.x + pp.w / 2, pp.y + nh, p.x + p.w / 2, p.y);
+		}
 	}
 
 	for (const [id, p] of pos1) {
@@ -230,7 +241,7 @@ export function buildTier1(scene: CharacterScene, w: WebBuild) {
 			scrollC,
 			p.x,
 			p.y,
-			cw1,
+			p.w,
 			nh,
 			viewNode,
 			lv,

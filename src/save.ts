@@ -88,7 +88,7 @@ export interface SaveData {
 	sageRework?: 1; // Sage rework v1 (Beta): 1-time free job2Tree + talent reset & point refund for existing Sages
 	thiefRogueRework?: number; // Thief / Rogue rework version (THIEF_REWORK_VER): 1 = P2'a Thief class 1 web + talent reset & refund (job2 untouched) · 2 = P2'b same reset (th_t4a / th_t1c / ม่านควัน / แผลลึก) · 3 = P3'a Rogue ใยชั้น 2 web reset & refund · 5 = P2'c same Thief class 1 reset (thief_b / th_t1a-b / th_t3* / th_t4c) · 6 = P2'd (thief_v + th_t4b วิถีพิษคริ)
 	swordsmanRework?: number; // Swordsman / Knight / Berserker rework version (SWORDSMAN_REWORK_VER): 1 = free class 1 + class 2 + passive tree reset & refund
-	mageRework?: number; // Mage line rework version (MAGE_REWORK_VER): 1 = free class 1 + class 2 + class 3 + passive reset & refund + legacy Skill 2 cleanup
+	mageRework?: number; // Mage line rework version (MAGE_REWORK_VER): 1 = free class 1 + class 2 + class 3 + passive reset & refund + legacy Skill 2 cleanup · 2 = deprecated legacy mage_core1/3/5 + moved 3 elemental barriers under mage_core4
 	mageReworkRefund?: { skill: number; job2: number; job3: number }; // points refunded by Mage rework migration, shown once in town
 	job2Talents?: Record<string, { id: string; rank: number }>; // v119 ทาเลนต์ชั้น 2: same shape, Talent Points from Job2 Lv; cleared when the 2nd job changes
 	jobTalents?: Record<string, { id: string; rank: number }>; // talent row "1".."4" -> pick + rank; Talent Points are derived from Job Lv (data/tree.ts)
@@ -658,8 +658,8 @@ export function migrateSwordsmanRework(s: SaveData) {
 		s.jewelSock = {};
 	}
 }
-/** Mage line rework version. */
-export const MAGE_REWORK_VER = 1;
+/** Mage line rework version (1 = rework base/S1/S2/Ult/constellation, 2 = deprecated mage_core1/3/5 + 3 barrier children under mage_core4). */
+export const MAGE_REWORK_VER = 2;
 /** Mage line rework: one-time free reset & point refund of Class 1/2/3 webs (stripping legacy Skill 2 nodes), legacy talents, and passive constellation. Idempotent, never throws on bad data. */
 export function migrateMageRework(s: SaveData) {
 	if (!s || typeof s !== "object") return;

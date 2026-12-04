@@ -103,7 +103,7 @@ export function explainSkillLeaf(rest: string[], prefixName: string, sk?: MonSki
       return {
         label: defaultLabel ?? `${head}เลเวลสกิล (Lv)`,
         effect: 'เพิ่ม = สกิลแรงขึ้น +10%/Lv, ฮิตเพิ่มทุก 10 Lv, ดีบัฟเพิ่มทุก 5 Lv (ว่าง = Lv 1)',
-        detail: 'ปรับง่ายสุดถ้าอยากบัฟสกิลเดียวแบบครบชุดในช่องเดียว (ทำงานตามกฎ RO-style ใน SKILL_SCALE.lv)',
+        detail: 'ปรับง่ายสุดถ้าอยากบัฟสกิลเดียวแบบครบชุดในช่องเดียว (ทำงานตามกฎสเกลเลเวลใน SKILL_SCALE.lv)',
       }
     default:
       return {
@@ -296,7 +296,7 @@ export function explainMonsterField(path: string, native: boolean, defaultLabel?
     crit: {
       label: defaultLabel ?? (native ? 'โอกาสคริ (โบนัส +)' : 'โอกาสคริ'),
       effect: 'เพิ่ม = มอนติดคริบ่อยขึ้น (ตีแรง × monCritMul และ Flee หลบไม่ได้ ต้องพึ่งหลบโชคดี/โล่)',
-      detail: '0.1 = +10% · LUK ฮีโร่ลดโอกาสคริมอนได้ (กันคริแบบ RO: 1% ต่อ 5 LUK) และ Crit DR ของฮีโร่ลดความแรงคริ',
+      detail: '0.1 = +10% · LUK ฮีโร่ลดโอกาสคริมอนได้ (กันคริจาก LUK: 1% ต่อ 5 LUK) และ Crit DR ของฮีโร่ลดความแรงคริ',
     },
     combo: {
       label: defaultLabel ?? (native ? 'โอกาสคอมโบ (โบนัส +)' : 'โอกาสคอมโบ'),

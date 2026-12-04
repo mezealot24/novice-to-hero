@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { glacialBarrierMax, glacialDue, glacialNovaMul, icdReady, MAGE_DEF, mageDefPower, moltenThornsMul, moltenWardGain, staticCounterMul, staticDodgeCharges, staticShockChance } from '../src/data/skill-math'
 import { STAT_RULES } from '../src/data/meta/stat-spec'
 import { tree } from '../src/data/trees/mage'
-import { TREE } from '../src/data/tree'
+import { lockReason, TREE } from '../src/data/tree'
 
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`)
 
@@ -55,7 +55,7 @@ test('internal cooldown in hero turns', () => {
 test('⚡ dodges by count: sure dodges per wave, 0 at rank 0, never decreasing, clamped', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 5].map(staticDodgeCharges), [0, 1, 1, 2, 2, 3])
   assert.equal(staticDodgeCharges(99), 3); assert.equal(staticDodgeCharges(-2), 0)
-  assert.ok(tree.nodes.find((x) => x.id === 'mage_l1')!.desc(5).includes('หลบแน่นอน 3 ครั้ง'))
+  assert.ok(tree.nodes.find((x) => x.id === 'mage_bar_l')!.desc(5).includes('หลบแน่นอน 3 ครั้ง'))
 })
 
 test('mageDefPower: zero stats = identity (old behaviour)', () => {
@@ -120,16 +120,18 @@ test('scaling: scaled values grow, Flame Ward still respects the shield cap', ()
   assert.equal(moltenWardGain(5, 100000, 1000, 340, p.shield), 10) // room left = 350 - 340
 })
 
-test('passives ride on the T1 node of each element line: shown level = passive rank (after the v83 stretch)', () => {
+test('elemental barrier passives sit as mutually-exclusive children under mage_core4 and are stripped from Ult T1', () => {
   assert.ok(!TREE.some((x) => x.branch === 'mage_def'), 'no separate mage_def branch')
   const rows = [
-    ['mage_l1', 'mgStatic', null, 0],
-    ['mage_f1', 'mgMolten', 'guard', 0.03],
-    ['mage_i1', 'mgGlacial', 'mdef', 0.05],
+    ['mage_bar_l', 'mgStatic', null, 0],
+    ['mage_bar_f', 'mgMolten', 'guard', 0.03],
+    ['mage_bar_i', 'mgGlacial', 'mdef', 0.05],
   ] as const
   for (const [id, key, stat, per] of rows) {
     const nd = TREE.find((x) => x.id === id)!
-    assert.ok(nd && nd.tier === 1 && nd.max === 5, `${id} is a stretched T1 node (5 levels)`)
+    assert.ok(nd && nd.branch === 'mage_core' && nd.tier === 1 && nd.max === 5, `${id} is a stretched T1 barrier child (5 levels)`)
+    assert.equal(nd.parent, 'mage_core4')
+    assert.equal(nd.exclusiveGroup, 'mage_barrier')
     assert.ok(tree.nodes.some((x) => x.id === id))
     for (let lv = 1; lv <= 5; lv++) {
       const m = nd.mod(lv)
@@ -140,5 +142,48 @@ test('passives ride on the T1 node of each element line: shown level = passive r
     assert.equal(nd.mod(0)[key] ?? 0, 0)
     assert.ok(nd.desc(5).includes('🛡️'), `${id} text mentions the armor`)
   }
-  assert.equal(TREE.find((x) => x.id === 'mage_i1')!.mod(5).def, MAGE_DEF.glacial.defPer * 5)
+  assert.equal(TREE.find((x) => x.id === 'mage_bar_i')!.mod(5).def, MAGE_DEF.glacial.defPer * 5)
+
+  // Ult T1 nodes no longer carry defensive barriers
+  const l1 = TREE.find((x) => x.id === 'mage_l1')!.mod(5)
+  assert.equal(l1.mgStatic ?? 0, 0)
+  assert.ok((l1.lightHits ?? 0) > 0)
+  const f1 = TREE.find((x) => x.id === 'mage_f1')!.mod(5)
+  assert.equal(f1.mgMolten ?? 0, 0)
+  assert.equal(f1.guard ?? 0, 0)
+  assert.ok((f1.burnCap ?? 0) > 0)
+  const i1 = TREE.find((x) => x.id === 'mage_i1')!.mod(5)
+  assert.equal(i1.mgGlacial ?? 0, 0)
+  assert.equal(i1.mdef ?? 0, 0)
+  assert.equal(i1.def ?? 0, 0)
+  assert.ok((i1.chillSlow ?? 0) > 0)
+})
+
+test('mage_bar_* children require mage_core4 parent and enforce choosing only 1 element', () => {
+  const barL = TREE.find((x) => x.id === 'mage_bar_l')!
+  const barF = TREE.find((x) => x.id === 'mage_bar_f')!
+  const barI = TREE.find((x) => x.id === 'mage_bar_i')!
+
+  // Locked without parent mage_core4
+  assert.match(lockReason({}, 'mage', barL), /ปราการมานา/)
+  assert.match(lockReason({}, 'mage', barF), /ปราการมานา/)
+  assert.match(lockReason({}, 'mage', barI), /ปราการมานา/)
+
+  // All 3 unlock once mage_core4 >= 1
+  assert.equal(lockReason({ mage_core4: 1 }, 'mage', barL), '')
+  assert.equal(lockReason({ mage_core4: 1 }, 'mage', barF), '')
+  assert.equal(lockReason({ mage_core4: 1 }, 'mage', barI), '')
+
+  // Picking one allows levelling itself, while locking the other two
+  assert.equal(lockReason({ mage_core4: 1, mage_bar_l: 1 }, 'mage', barL), '')
+  assert.match(lockReason({ mage_core4: 1, mage_bar_l: 1 }, 'mage', barF), /เลือก "อาภรณ์อัสนี" ไปแล้ว/)
+  assert.match(lockReason({ mage_core4: 1, mage_bar_l: 1 }, 'mage', barI), /เลือก "อาภรณ์อัสนี" ไปแล้ว/)
+
+  assert.equal(lockReason({ mage_core4: 1, mage_bar_f: 2 }, 'mage', barF), '')
+  assert.match(lockReason({ mage_core4: 1, mage_bar_f: 2 }, 'mage', barL), /เลือก "เกราะเพลิงผลาญ" ไปแล้ว/)
+  assert.match(lockReason({ mage_core4: 1, mage_bar_f: 2 }, 'mage', barI), /เลือก "เกราะเพลิงผลาญ" ไปแล้ว/)
+
+  assert.equal(lockReason({ mage_core4: 1, mage_bar_i: 3 }, 'mage', barI), '')
+  assert.match(lockReason({ mage_core4: 1, mage_bar_i: 3 }, 'mage', barL), /เลือก "เกราะน้ำแข็งนิรันดร์" ไปแล้ว/)
+  assert.match(lockReason({ mage_core4: 1, mage_bar_i: 3 }, 'mage', barF), /เลือก "เกราะน้ำแข็งนิรันดร์" ไปแล้ว/)
 })

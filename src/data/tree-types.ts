@@ -11,6 +11,7 @@ export interface TreeNode {
   desc: (lv: number) => string; mod: (lv: number) => Partial<Stats>
   parent?: string // skill web: needs >= 1 point in this node first (filled in by data/tree.ts)
   parentLv?: number // ...or at least this many (Thief: ทักษะ 2 roots need D.Strike 5/5)
+  exclusiveGroup?: string // mutually exclusive group: picking any node in this group locks the rest until reset
   kind?: 'pow' | 's2root' | 's2plus' | 's2star' | 'pow2' | 'pow3' // generated web nodes (data/tree.ts); undefined = class tree node
   s2?: string // Skill 2 id for the s2* kinds
 }

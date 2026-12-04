@@ -9,7 +9,7 @@ const n1 = (x: number) => `${+x.toFixed(1)}`
 
 export const tree2: ClassTree = {
   branches: [
-    { id: 'bm_h', job: 'archer', job2: 'beastmaster', name: 'ฟ้า', icon: '🦅', blurb: 'RO Falconer: โอกาส LUK · แรงจาก INT (M.ATK) · 🏷️ Mark / 🙈 ตาบอด · ★ เหยี่ยวทอง' },
+    { id: 'bm_h', job: 'archer', job2: 'beastmaster', name: 'ฟ้า', icon: '🦅', blurb: 'สายเหยี่ยว: โอกาส LUK · แรงจาก INT (M.ATK) · 🏷️ Mark / 🙈 ตาบอด · ★ เหยี่ยวทอง' },
     { id: 'bm_b', job: 'archer', job2: 'beastmaster', name: 'ป่า', icon: '🐗', blurb: 'ปราการศิลา: แบ่งรับดาเมจ · แรงฮึด Grit · โล่พิทักษ์ · ★ หมูป่าเกราะ' },
     { id: 'bm_w', job: 'archer', job2: 'beastmaster', name: 'เขี้ยว', icon: '🐺', blurb: 'คมเขี้ยวโลหิต: เจาะ DEF · เลือดไหล DoT · คลั่งความเร็ว · ★ ราชาหมาป่า' },
     { id: 'bm_k', job: 'archer', job2: 'beastmaster', name: 'ผูกพัน', icon: '🤝', blurb: 'สเกลสเตตัส · คืน Energy · สั่งลุยแรง · ★ ลูกโซ่ Tri-Beast Harmony' },

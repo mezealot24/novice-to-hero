@@ -64,7 +64,7 @@ test('ร่ายไว talent now adds ศรมนต์ power instead of a d
   assert.ok(nd.mod(2).s1Pow! > nd.mod(1).s1Pow!)
 })
 
-// ===== core passives: 🐍 ปราการมานา (Medusa) + 🔮 ออร่าเวท + 🕯️ มนต์ถดถอย (mage_a2) =====
+// ===== core passives: 💠 ปราการมานา + 🕯️ มนต์ถดถอย (mage_a2) =====
 import { auraAmp, hexWeak, MAGE_PASSIVE, mageS1HexWeak } from '../src/data/skill-math'
 import { TREE } from '../src/data/tree'
 
@@ -77,19 +77,17 @@ test('hex / aura formulas: 0 at Lv 0, grow with level, hex is capped', () => {
   assert.ok(MAGE_PASSIVE.hex.cap < 1, 'a hexed monster must still hit')
 })
 
-test('core column mage_core4 (🐍 ปราการมานา) and mage_core5 (🔮 ออร่าเวท) stay tier 0, max 5', () => {
+test('core column: mage_core4 (💠 ปราการมานา) is parent tier 0 max 5; deprecated mage_core1/3/5 are removed', () => {
   const c4 = TREE.find((x) => x.id === 'mage_core4')!
   assert.ok(c4, 'mage_core4 is in the web')
   assert.equal(c4.branch, 'mage_core'); assert.equal(c4.tier, 0); assert.equal(c4.max, 5)
   assert.equal(c4.mod(0).mgBarrierRank ?? 0, 0)
   assert.equal(c4.mod(5).mgBarrierRank, 5)
-  assert.ok(c4.desc(5).includes('Medusa'))
+  assert.equal(/medusa|เมดูซ่า|dota/i.test(c4.desc(5)), false)
 
-  const c5 = TREE.find((x) => x.id === 'mage_core5')!
-  assert.ok(c5, 'mage_core5 is in the web')
-  assert.equal(c5.branch, 'mage_core'); assert.equal(c5.tier, 0); assert.equal(c5.max, 5)
-  assert.equal(c5.mod(0).mgAura ?? 0, 0)
-  near(c5.mod(5).mgAura!, auraAmp(3))
+  for (const deprecated of ['mage_core1', 'mage_core3', 'mage_core5']) {
+    assert.equal(TREE.find((x) => x.id === deprecated), undefined, `${deprecated} must be deprecated`)
+  }
 })
 
 test('aura only boosts damage turns it lasts, and mage_a2 carries Debuff มนต์ถดถอย', () => {
@@ -97,5 +95,4 @@ test('aura only boosts damage turns it lasts, and mage_a2 carries Debuff มน�
   const a2 = TREE.find((x) => x.id === 'mage_a2')!
   assert.ok(a2 && a2.desc(5).includes('Debuff'))
   near(a2.mod(5).mgHex!, mageS1HexWeak(3))
-  assert.ok(TREE.find((x) => x.id === 'mage_core5')!.desc(5).includes('Buff'))
 })

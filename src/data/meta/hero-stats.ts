@@ -520,9 +520,9 @@ export function heroBuild(s: StatsInput): HeroBuildSummary {
 	const bmPet = activeBeastmasterPet(s);
 	if (bmPet) applyBeastmasterStance(st, bmPet, b); // Partner Passive Stance ('hawk' | 'boar' | 'wolf') before % multipliers
 	const pct = {
-		maxHp: sets.pct.maxHp + st.swCoreHpPct,
+		maxHp: sets.pct.maxHp + st.swCoreHpPct + st.mgHpPct,
 		atk: sets.pct.atk,
-		matk: sets.pct.matk,
+		matk: sets.pct.matk + st.mgMatkPct,
 	};
 	for (const x of [...cards, ...worn, ...jw])
 		for (const k of Object.keys(x.pct ?? {}) as (keyof typeof pct)[])
@@ -530,6 +530,7 @@ export function heroBuild(s: StatsInput): HeroBuildSummary {
 	st.maxHp = Math.max(1, Math.round(st.maxHp * (1 + pct.maxHp + j2pct.maxHp)));
 	st.atk *= 1 + pct.atk + j2pct.atk;
 	st.matk *= 1 + pct.matk;
+	if (st.mgSpellblade > 0 && st.matk > 0) st.atk += Math.min(300, Math.round(st.matk * 0.3)); // Keystone ⚔️ Spellblade Conduit: 30% M.ATK -> P.ATK (cap 300)
 	if (j2pct.aspd) st.aspd *= 1 + j2pct.aspd;
 	if (st.j2DefAtk > 0) st.atk += st.def * st.j2DefAtk; // Knight เกราะเป็นแรง
 	if (j2?.id === "crusader") {
@@ -571,6 +572,9 @@ export function heroBuild(s: StatsInput): HeroBuildSummary {
 	}
 	if (st.thDefShieldCut > 0) {
 		st.def = Math.round(st.def * Math.max(0, 1 - st.thDefShieldCut));
+	}
+	if (st.mgDefCut > 0) {
+		st.def = Math.round(st.def * Math.max(0, 1 - st.mgDefCut));
 	}
 	if (st.swIronAspdCut > 0) {
 		st.aspd *= Math.max(0.2, 1 - st.swIronAspdCut);

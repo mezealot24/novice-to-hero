@@ -50,7 +50,7 @@ export const JOB2: Record<Job2Id, Job2Def> = {
   },
   knight: {
     id: 'knight', parent: 'swordsman', name: 'อัศวิน', icon: '🐴', focus: 'STR · VIT',
-    blurb: 'สายหอกขี่เปโกแบบ RO · ถึกเป็นแรง: สกิลหอกบวกดาเมจตาม HP สูงสุด · หอก 1 มือใส่โล่ได้ หอก 2 มือแรงกว่า',
+    blurb: 'สายหอกขี่เปโก · ถึกเป็นแรง: สกิลหอกบวกดาเมจตาม HP สูงสุด · หอก 1 มือใส่โล่ได้ หอก 2 มือแรงกว่า',
     mod: {}, pct: { maxHp: K.hpPct, aspd: K.aspdPct },
     mastery: { weapon: 'หอก', ok: (it) => it.wtype === 'spear', mod: { hit: K.mastery.hit }, pct: { atk: K.mastery.atkPct } },
     signature: { name: 'ขี่เปโก', icon: '🐦', desc: `HP สูงสุด +${pc(K.hpPct)} · ความเร็ว +${pc(K.aspdPct)} · ถึกเป็นแรง: ดาบสยบมนตร์ / Brandish / คลื่นทะลวง บวกดาเมจ ${pc(K.hpDmg)} ของ HP สูงสุด` },
@@ -80,7 +80,7 @@ export const JOB2: Record<Job2Id, Job2Def> = {
   },
   crusader: {
     id: 'crusader', parent: 'cleric', name: 'ครูเซเดอร์', icon: '✝️', focus: 'STR · VIT · INT',
-    blurb: 'อัศวินศักดิ์สิทธิ์แบบ RO · กระบอง/ดาบ + โล่ บล็อกเก่ง · แรงใส่อันเดด/ปีศาจ · Grand Cross จ่าย HP แลกแสงกางเขนทุกตัว',
+    blurb: 'อัศวินศักดิ์สิทธิ์ · กระบอง/ดาบ + โล่ บล็อกเก่ง · แรงใส่อันเดด/ปีศาจ · Grand Cross จ่าย HP แลกแสงกางเขนทุกตัว',
     mod: { j2Guard: C.guard },
     mastery: { weapon: 'กระบอง / ดาบ', ok: (it) => it.wtype === 'mace' || it.wtype === 'sword', mod: { def: C.mastery.def }, pct: { atk: C.mastery.atkPct } },
     signature: { name: 'Auto Guard + ศรัทธา', icon: '🛡️', desc: `บล็อกการโจมตีกายภาพ ${pc(C.guard)} (+${pc(C.guardVit)}/VIT สูงสุด ${pc(C.guardCap)} เกินได้โล่/ฮีลตอนบล็อก +${pc(C.guardOverMul / 100)} ต่อ 1% · ไม่มีโล่ = ครึ่งเดียว) · ดาเมจ +${pc(C.holyVs)} ใส่อันเดด/ปีศาจ` },
@@ -89,7 +89,7 @@ export const JOB2: Record<Job2Id, Job2Def> = {
   },
   monk: {
     id: 'monk', parent: 'cleric', name: 'มังค์', icon: '👊', focus: 'STR · VIT · WIS · AGI',
-    blurb: 'สายหมัดคอมโบแบบ RO · สะสม 🔵 ปล่อยสายฟ้า/ท่าปิดฉาก · ปั้น M.DEF+HP เป็นหมัดแค้น & หมัดพิพากษา · หรือเปิด 💥 อาชูร่าสไตรก์ (แรงสุดขีด แล้วง่อยแดก)',
+    blurb: 'สายหมัดคอมโบ · สะสม 🔵 ปล่อยสายฟ้า/ท่าปิดฉาก · ปั้น M.DEF+HP เป็นหมัดแค้น & หมัดพิพากษา · หรือเปิด 💥 อาชูร่าสไตรก์ (แรงสุดขีด แล้วง่อยแดก)',
     mod: { combo: O.combo },
     mastery: { weapon: 'สนับมือ / ไม้พลอง', ok: (it) => it.wtype === 'fist' || it.wtype === 'staff', mod: { combo: O.mastery.combo }, pct: { atk: O.mastery.atkPct } },
     signature: { name: 'หมัดกระแส', icon: '👊', desc: `ตีธรรมดา +${O.chargePerSwing} และทุกฮิตคอมโบ +${O.chargePerCombo} 🔵 ลูกพลัง (สูงสุด ${O.chargeMax}) · คอมโบ +${pc(O.combo)}` },
@@ -99,7 +99,7 @@ export const JOB2: Record<Job2Id, Job2Def> = {
   // ----- Phase 5 Mage -----
   wizard: {
     id: 'wizard', parent: 'mage', name: 'วิซาร์ด', icon: '🌩️', focus: 'INT · WIS · DEX',
-    blurb: 'เวทพื้นที่ใหญ่แบบ RO · ร่ายนาน 1 เทิร์น (วงเวทแบบบอสร่าย) แล้วระเบิดใหญ่ · Ult ตามธาตุที่เลือก: Meteor Storm / Lord of Vermilion / Storm Gust',
+    blurb: 'เวทพื้นที่ใหญ่ · ร่ายนาน 1 เทิร์น (วงเวทแบบบอสร่าย) แล้วระเบิดใหญ่ · Ult ตามธาตุที่เลือก: Meteor Storm / Lord of Vermilion / Storm Gust',
     mod: { maxRes: 10 },
     mastery: { weapon: 'ไม้เท้า', ok: (it) => it.wtype === 'staff', mod: { matk: WZ.mastery.matk, spellCrit: WZ.mastery.spellCrit } },
     signature: { name: 'ร่ายใหญ่', icon: '🔮', desc: `Storm Gust กับ Ult ใช้ 1 เทิร์นชาร์จ (วงเวทใต้เท้า) แล้วระเบิดต้นเทิร์นถัดไป · โดนตีระหว่างชาร์จไม่หลุด แต่ดาเมจเข้า +${pc(WZ.castTaken)}` },
@@ -127,7 +127,7 @@ export const JOB2: Record<Job2Id, Job2Def> = {
   },
   innovator: {
     id: 'innovator', parent: 'archer', name: 'อินโนเวเตอร์', icon: '🔧', focus: 'DEX · LUK · AGI',
-    blurb: 'สายกับดัก / สุ่มของประหลาด · ต้นเวฟวางกับดัก RO Hunter · กล่องสุ่ม 10 แบบ (LUK = ของหายาก) · หุ่นจิ๋วป้อมปืน',
+    blurb: 'สายกับดัก / สุ่มของประหลาด · ต้นเวฟวางกับดักนายพราน · กล่องสุ่ม 10 แบบ (LUK = ของหายาก) · หุ่นจิ๋วป้อมปืน',
     mod: { crit: 0.03 },
     mastery: { weapon: 'ธนู', ok: (it) => it.wtype === 'bow', mod: { crit: IN.mastery.crit }, pct: { atk: IN.mastery.atkPct } },
     signature: { name: 'กล่องเครื่องมือ', icon: '🧰', desc: `ต้นเวฟวางกับดัก ${IN.traps} อัน (สุ่ม) ทำงานตอนมอนลงมือ: 💣 Land Mine ${IN.mineMul}x · 🕳️ Ankle Snare มอนเสียเทิร์น (บอส: เกจ -${IN.snarePush}) · ❄️ Freezing Trap ${IN.freezeMul}x + แช่แข็ง (บอส: ช้า)` },

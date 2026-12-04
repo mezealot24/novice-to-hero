@@ -34,7 +34,7 @@ const COMBO_EXPLAIN: Record<string, FieldExplain> = {
     detail: 'คูณกับ (monCritMul × (1 - critDR)) โดยไม่ต่ำกว่า 1×',
   },
   critShieldCap: {
-    label: 'เพดานลดโอกาสคริมอนจาก LUK ฮีโร่ (แบบ RO)',
+    label: 'เพดานลดโอกาสคริมอนจาก LUK ฮีโร่',
     effect: 'เพิ่ม = ฮีโร่สาย LUK ลดโอกาสที่มอนจะติดคริได้มากขึ้น (0.5 = ลดได้สูงสุด 50 จุด%)',
     detail: 'โอกาสคริมอน = max(0, คริมอน - min(cap, LUK × 0.2%)) · ใช้กับทุกการทอยคริของมอน (ตีปกติ/คอมโบ/สวนกลับ/Bullet Time/สกิล)',
   },

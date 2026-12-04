@@ -129,7 +129,7 @@ export function explainTableGroup(t: TableId, key: string): { title: string; des
       swordUltTree: { title: '🗡️ swordUltTree · ใยดาบพิพากษา (Swordsman web)', desc: 'โนดดาบตื่นพิทักษ์ / คมพิพากษา ใต้ Ult ต่อ Lv เดิม' },
       mageCore: { title: '💪 mageCore · กายสู่เวท (Mage)', desc: 'STR แปลงเป็นฟื้น Mana และ M.ATK' },
       mageS1: { title: '✨ mageS1 · ศรมนต์ (Mage ทักษะ 1)', desc: 'จำนวนดอก ตัวคูณ สูบมานา จังหวะเวท ฝนดาราจักร และงูเวทกลืนมานา' },
-      mageBarrier: { title: '🐍 mageBarrier · ปราการมานา (Medusa)', desc: 'สัดส่วนรับดาเมจแทน HP ประสิทธิภาพ Dmg/Mana โบนัส WIS และพื้นขั้นต่ำ Mana' },
+      mageBarrier: { title: '💠 mageBarrier · ปราการมานา', desc: 'สัดส่วนรับดาเมจแทน HP ประสิทธิภาพ Dmg/Mana โบนัส WIS และพื้นขั้นต่ำ Mana' },
       thiefShadow: { title: '👤 thiefShadow · เกจเงา / ร่างเงา (Thief)', desc: 'หลบ / DOUBLE / เงาพริ้ว เติมเกจ เต็มแล้วเข้าร่างเงา คริแน่ + ทักษะ 1 ฟรี' },
       thiefMark: { title: '🔻 thiefMark · หมายหัว + Malice (Thief)', desc: 'ตีตัวที่หมายสะสม Malice เต็มแล้วปล่อยคริแรง' },
       thiefSteal: { title: '💰 thiefSteal · ล้วงกระเป๋า (Thief ทักษะ 2)', desc: 'ของที่ขโมยได้ตาม stat เด่นของมอน' },

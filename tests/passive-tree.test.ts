@@ -42,12 +42,12 @@ const baseInput = (over: Partial<StatsInput> = {}): StatsInput => ({
   ...over,
 })
 
-test('hasPassiveTree / passiveTreeOf: enabled for thief (Phase 1), swordsman (Phase 2) and cleric (Phase 3)', () => {
-  for (const job of ['thief', 'swordsman', 'cleric'] as JobId[]) {
+test('hasPassiveTree / passiveTreeOf: enabled for thief (Phase 1), swordsman (Phase 2), cleric (Phase 3), and mage (Phase 3)', () => {
+  for (const job of ['thief', 'swordsman', 'cleric', 'mage'] as JobId[]) {
     assert.equal(hasPassiveTree(job), true, job)
     assert.ok(passiveTreeOf(job), job)
   }
-  for (const job of ['novice', 'archer', 'mage'] as JobId[]) {
+  for (const job of ['novice', 'archer'] as JobId[]) {
     assert.equal(hasPassiveTree(job), false, job)
     assert.equal(passiveTreeOf(job), undefined, job)
     assert.equal(passiveNodeById(job, 'th_origin'), undefined)

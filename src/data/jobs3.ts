@@ -84,13 +84,13 @@ export const JOB3: Record<Job3Id, Job3Def> = {
   },
   professor: {
     id: 'professor', parent: 'sage', sibling: 'wizard', name: 'Professor', icon: '🎓',
-    blurb: 'Sage ขั้นตื่นรู้ · ตีแล้วแปะ 🏷️ ตราธาตุ · เมื่อ 2 ธาตุชนกัน = ⚗️ ปฏิกิริยาธาตุระเบิด! · Mana เยอะใช้ร่ายซ้ำอัตโนมัติ',
+    blurb: 'Sage ขั้นตื่นรู้ · ตี/Primer แล้วแปะ 🏷️ ตราธาตุ · เมื่อ 2 ธาตุชนกัน = ⚗️ ปฏิกิริยาธาตุระเบิด! · Mana เยอะร่ายซ้ำอัตโนมัติ',
     focus: 'นักปราชญ์ธาตุผสาน · Soul Burst',
-    ultName: 'Soul Burst', ultDesc: 'Dispell ลบบัฟ + ขโมย Mana → เผา Mana ทั้งหมดฟาดตัวหน้า (ยิ่ง Mana เยอะยิ่งแรง) · จุดปฏิกิริยาทุกตัวที่มีตราธาตุพร้อมกัน (ตัวไม่มีตราจะได้ตราธาตุ Endow)', rootDesc: 'Soul Burst ชั้น 3',
+    ultName: 'Soul Burst', ultDesc: 'Dispell + ขโมย Mana → เผา Mana ส่วนเกิน 30% Max Mana ฟาดตัวหน้า พร้อมสร้าง Soul Barrier + จุดปฏิกิริยาทุกตัว', rootDesc: 'Soul Burst ชั้น 3',
     signature: { icon: '🎓', name: 'Double Casting', desc: 'ปลดล็อก 🏷️ ตราธาตุ + ⚗️ ปฏิกิริยา (♨️ ระเหย 🔥❄️ · 💥 โอเวอร์โหลด 🔥⚡ · 🧲 ซูเปอร์คอนดักต์ ⚡❄️) · ธาตุรองแรงขึ้น 65%→85% · Mana > 70%: จ่าย Mana 6 ยิงซ้ำ 50%' },
     variants: {
       a: { name: 'Spell Fist', icon: '👊', desc: 'ใช้ Endow + ตีปกติ 3 ครั้งถัดไปสลับธาตุ 🔥→⚡→❄️ (แปะตราและจุดปฏิกิริยาใส่ตัวเดียวได้เอง เหมาะสู้บอส) · แรงขึ้นตามแต้มสาย 📖 Auto Spell' },
-      b: { name: 'Elemental Field', icon: '🌋', desc: 'ใช้ Endow + กางทุ่งธาตุ 3 เทิร์น แปะตราธาตุ Endow ใส่มอนทุกตัวต้นเทิร์น (ปฏิกิริยาหมู่ เคลียร์เวฟไว) · แรงขึ้นตามแต้มสายธาตุที่ Endow' },
+      b: { name: 'Elemental Field', icon: '🌋', desc: 'ใช้ Endow + กางทุ่งธาตุ 3 เทิร์น แปะตราธาตุทุกตัว + Grand Resonance กับ Primer สกิล 2 (ปฏิกิริยาคริ +25% แรง +20%)' },
     },
   },
   // ----- the last four (docs/design/awakening-last-four-v1.md, Q 2026-11-19 "yolo awakening class"): every 2nd job now has its Awakening -----
@@ -118,13 +118,13 @@ export const JOB3: Record<Job3Id, Job3Def> = {
   },
   highwizard: {
     id: 'highwizard', parent: 'wizard', sibling: 'sage', name: 'High Wizard', icon: '🌌',
-    blurb: 'Wizard ที่ตื่นรู้ · ร่ายใหญ่แล้วได้ Amplify · มหาเวทมี Gravitation ตามหลัง · Storm Gust แตกเป็น 2 สาย · แต้มในใยเดิมยิ่งเยอะยิ่งแรง',
-    focus: 'จอมเวทแรงโน้มถ่วง · Gravitation Field',
-    ultName: 'Gravitation Field', ultDesc: 'มหาเวทธาตุจบแล้ว สนามแรงโน้มถ่วงบดทุกตัวซ้ำ (ข้าม M.DEF บางส่วน + ผลักเกจ)', rootDesc: 'Gravitation ที่ชั้น 3 เพิ่ม',
-    signature: { icon: '🌌', name: 'Mystical Amplification', desc: 'ปล่อยเวทที่ชาร์จไว้ = Amplify: เวทถัดไปแรง +20% · ระหว่างชาร์จ ดาเมจเข้าเพิ่มแค่ครึ่งเดียว' },
+    blurb: 'Wizard ขั้นตื่นรู้ · ร่ายใหญ่คุ้มกันด้วยปราการมานา + ยิงศรมนต์ฟรี · Event Horizon ดูด Primer จุด Fusion ซ้ำ · แต้มใยเดิมยิ่งเยอะยิ่งแรง',
+    focus: 'จอมเวทแรงโน้มถ่วง · Event Horizon',
+    ultName: 'Event Horizon', ultDesc: 'มหาเวทธาตุจบแล้ว หลุมดำบดทุกตัว (ข้าม M.DEF 35% + ดูด Mana + ดูด Primer สกิล 2 มาจุด Fusion ซ้ำ)', rootDesc: 'Event Horizon ที่ชั้น 3 เพิ่ม',
+    signature: { icon: '🌌', name: 'Mystical Amplification', desc: 'ระหว่างชาร์จเวทใหญ่: ประสิทธิภาพปราการมานา +50% + ยิง ✨ ศรมนต์ฟรี 1 ชุด · หลังปล่อยเวท: Amplify เวทถัดไป +25% (2 เทิร์น)' },
     variants: {
-      a: { name: 'Frost Nova', icon: '❄️', desc: 'Storm Gust +1 ฮิต · ตัวที่ติดช้า/แช่แข็งอยู่แล้วโดนแรงขึ้น · แรงขึ้นตามแต้มสาย ❄️ พายุหิมะ' },
-      b: { name: 'Jupitel Thunder', icon: '⚡', desc: 'Storm Gust เป็นลูกบอลสายฟ้ารัวใส่ตัวเดียว (บอสก่อน) ผลักเกจทุกฮิต · แรงขึ้นตามแต้มสาย ⚡ สายฟ้าเทพ' },
+      a: { name: 'Absolute Zero', icon: '❄️', desc: 'Storm Gust +1 ฮิต · เป้าติดช้า/แช่แข็งโดนแรง +30% + แตกสะเก็ด Shatter 50% ชิ่งตัวข้าง · แรงขึ้นตามสาย ❄️ พายุหิมะ' },
+      b: { name: 'Jupitel Overdrive', icon: '⚡', desc: 'Storm Gust เป็นลูกบอลสายฟ้า 7 ลูกใส่บอส ผลักเกจทุกลูก + ทุก 2 ฮิตเรียก ✨ ศรมนต์ยิงฟรี 1 ดอก · แรงขึ้นตามสาย ⚡ สายฟ้าเทพ' },
     },
   },
   mechanic: {

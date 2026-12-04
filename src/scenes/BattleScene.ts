@@ -24,7 +24,7 @@ import { canRollCrit, critPower, scaleCritMul, type CritSlot } from '../data/ski
 import { hotkeySlot, mayCast, resourceIcon, skillButtonState, slotCenter, sweepAngles, tapAction, type SkillBtnIn, type SkillBtnOut, type SkillSlot } from '../battle/skill-hud'
 import { BM_CRIT_COUNTER, BM_STANCE, KIT3, championVarMul, disarmWeak, divestMul, rogueStripCut, snatchShare, stalkerPreyAmp, stalkerResMul, preyMarkOf, preyTurnsOf, reactionOf, reactionMul, doubleCastReady, doubleCastMul, soulBurst, foresightCdCut, profLegacy, profOffMul, soulChangeShield, kingpinDebtAmp, kingpinTakeMul, stalkerMarkCap, wizCastTaken, type ProfReaction } from '../data/skill-math'
 import { branchPts } from '../data/tree'
-import { ultCdCut, condCritB3, thiefUltCondCritDmg, thiefUltCritAdd, thiefUltHitCount, thiefOnHitEff, thiefUltFinisher, thiefPoisonPerStack, poisonCapOf, poisonDefCut, slowAtLv, ablazeBlastDmg, asuraDamage, autoCost, swordS1ExcessPow, swordS1On, swordMultiHitDr, swordHelixNeed, swordCullThreshold, bellMdefMul, breakChance, breakRefundMana, breaksOn, castUsesTurn, clericBasic, clericUltLights, clericUltSmash, dawnBonus, gcRootCut, dawnMul, dawnWisGain, gcPulses, glacialBarrierMax, glacialDue, glacialNovaMul, haymakerCalc, icdReady, physBase, hitBase, KIT, KIT2, MAGE_CAST, MAGE_DEF, MAGE_DEF_POWER_NONE, MAGE_PASSIVE, MAGE_S1, mageAutoMul, mageBarrierParams, mageBarrierSoak, mageDefPower, mageS1BoltCount, mageS1DebuffAmp, mageS1SnakeBonusDmg, resolveMageFusion, type MageDefPower, type MageFusionResult, type MagePrimer, magicPower, matkToPmRatio, moltenThornsMul, moltenWardGain, SAGE_S1, sageAutoChance, sageElementBenefit, sageFireChance, sageIceChance, sageLightChance, sageRodGain, staticCounterMul, staticDodgeCharges, staticShockChance, S2N, s2Cooldown, thiefBloodKingOn, thiefBossCritHeal, thiefCondLeechAdd, thiefKillHeal, thiefS1Woven, thiefStackCritAdd, debuffKinds, type DebuffFlags, poisonAt, takenAmp, ultCooldown, ultCost, rogueKnifeMul, rogueSteelMul, rogueStabAmp, rogueComboDebuff, rogueAmbushCrit } from '../data/skill-math'
+import { ultCdCut, condCritB3, thiefUltCondCritDmg, thiefUltCritAdd, thiefUltHitCount, thiefOnHitEff, thiefUltFinisher, thiefPoisonPerStack, poisonCapOf, poisonDefCut, slowAtLv, ablazeBlastDmg, asuraDamage, autoCost, archmageOverload, swordS1ExcessPow, swordS1On, swordMultiHitDr, swordHelixNeed, swordCullThreshold, bellMdefMul, breakChance, breakRefundMana, breaksOn, castUsesTurn, clericBasic, clericUltLights, clericUltSmash, dawnBonus, gcRootCut, dawnMul, dawnWisGain, gcPulses, glacialBarrierMax, glacialDue, glacialNovaMul, haymakerCalc, icdReady, physBase, hitBase, KIT, KIT2, MAGE_CAST, MAGE_DEF, MAGE_DEF_POWER_NONE, MAGE_PASSIVE, MAGE_S1, mageAutoMul, mageBarrierParams, mageBarrierSoak, mageDefPower, mageEquilMul, mageS1BoltCount, mageS1DebuffAmp, mageS1SnakeBonusDmg, resolveMageFusion, type MageDefPower, type MageFusionResult, type MagePrimer, magicPower, matkToPmRatio, moltenThornsMul, moltenWardGain, SAGE_S1, sageAutoChance, sageElementBenefit, sageFireChance, sageIceChance, sageLightChance, sageRodGain, staticCounterMul, staticDodgeCharges, staticShockChance, S2N, s2Cooldown, thiefBloodKingOn, thiefBossCritHeal, thiefCondLeechAdd, thiefKillHeal, thiefS1Woven, thiefStackCritAdd, debuffKinds, type DebuffFlags, poisonAt, takenAmp, ultCooldown, ultCost, rogueKnifeMul, rogueSteelMul, rogueStabAmp, rogueComboDebuff, rogueAmbushCrit } from '../data/skill-math'
 import { agonyBonus, canDetonate, contaminateBossRefund, contaminateCritChance, contaminateLeechShare, detonateDmg, detonateStacks, gamblerLuckyRes, paApplies, poisonPowerBonus, poisonTickTotal, shadowWardApplies } from '../data/thief-offmeta'
 import { applyDeathMarkState, applyMistDr, applyToxicOverheal, bloodFuryDmgMul, bloodFurySelfCost, counterDefBonusDmg, deathMarkEarlyPop, deathMarkEchoDmg, deathMarkNetHpDmg, flurryStabMul, luckyReprisalAction, mobsterFlurrySlashMul, physLeechMul, pickDeathMarkTarget, s3ShieldPierceOf, shieldCutMul, shouldRecordDeathMark, swordBreakTurnsOf, swordS1Cd, swordS3BreakTurns, swordTakenMul } from '../data/passive-battle'
 import { addCard, addMat, addXp, loseXp, persist, save, trialWin, ultMode } from '../save'
@@ -56,11 +56,12 @@ import { CombatLog, deathText, recapLines, saveDeath, type DeathRec, type HitOut
 import { ftue, track } from '../analytics'
 import { HeroRig } from '../battle/hero-rig'
 import { fitHeroScale, heroCostumeTint, heroRigSpec, heroTex, type HeroRigSpec } from '../gfx/hero-visual'
-import { ARCHER_PFX, BEAST_PFX, BERSERKER_PFX, CLERIC_PFX, COIN_DROP_IDS, COIN_DROP_REST, COIN_PFX, KNIGHT_PFX, MAGE_PFX, POISON_GREEN, RICOCHET_LEAF, SWORD_PFX, THIEF_PFX, ZAP_YELLOW, ZAP_YELLOW_SPARKS, playPfx, preloadPfx } from '../gfx/pixelfx'
+import { ARCHER_PFX, BEAST_PFX, BERSERKER_PFX, CLERIC_PFX, COIN_DROP_IDS, COIN_DROP_REST, COIN_PFX, KNIGHT_PFX, MAGE_PFX, MAGE_PFX_VARIANTS, POISON_GREEN, RICOCHET_LEAF, SWORD_PFX, THIEF_PFX, ZAP_YELLOW, ZAP_YELLOW_SPARKS, playPfx, preloadPfx } from '../gfx/pixelfx'
 import { THIEF_FX, backstabFx, daggerCrossFx, flyingKnife, knifeLandFx, knifeStormFx, shadowSlashFx, smokeBombFx, venomStabFx } from '../battle/thief-vfx'
 import { pickChainTargets, playChainLightningFx } from '../battle/lightning-vfx'
 import { RANGER_FX, arrowImpactFx, arrowProjectile, arrowRainFx, beastRoarFx, boarGuardFx, eagleEyeFx, huntMarkOn, petHitFx, type PetKind, pierceShotFx, snareTrapFx, stampedeFx, wolfRoarPalette } from '../battle/ranger-vfx'
 import { awakenAuraFx, awakenBurstFx, blockShieldFx, brandishSweepFx, castBreakFx, ccGuardFx, chargeOpenerFx, cleanseFx, cleaveFx, comboSlashFx, crimsonWaveFx, executeMarkFx, guardianUltFx, helixSpinFx, ignorePainFx, pierceHitFx, rampageAuraFx, rampageBurstFx, sealCutFx, silenceSealFx, skill2AuraFx, spearBoomerangFx, spearWaveFx, spiralPierceFx, vengeanceBurstFx, windWaveFx } from '../battle/sword-vfx'
+import { type MageLoopHandle, arcaneBarrageFx, cinderPillarFx, eventHorizonFx, frostBombFx, frostCoreLoop, fusionBurstFx, lightningOrbLoop, manaBarrierLoop, manaBarrierRippleFx, orbZapFx, profReactionFx, siphonTetherFx, starfallBarrageFx } from '../battle/mage-vfx'
 import { applyTankDr, isMonSkillTag } from '../data/tank-scale'
 
 // Side-scroll, turn-based (Capybara Go-like): the hero walks right, meets a group, and everyone
@@ -137,7 +138,7 @@ interface Mon {
   mgCondManaTurn?: number // fightTurns when Conductive crit Mana last triggered
   instanceId?: string // biome hazard target id
 }
-type Element = 'lightning' | 'fire' | 'ice' | 'arcane'
+type Element = 'lightning' | 'fire' | 'ice'
 type ProfMark = 'fire' | 'lightning' | 'ice'
 const PROF_ORDER: readonly ProfMark[] = ['fire', 'lightning', 'ice'] // 👊 Spell Fist rotation · Soul Burst igniter fallback
 const isProfMark = (e: string | null | undefined): e is ProfMark => e === 'fire' || e === 'lightning' || e === 'ice'
@@ -149,12 +150,11 @@ const REACTION_UI: Record<ProfReaction, { name: string; color: string; tint: num
   superconduct: { name: '🧲 Superconduct', color: '#a8c8ff', tint: 0xa8c8ff },
 }
 /** v78 / v85 chant entry: `paid` = Mana spent (partly refunded on a break) · `safe` = the steady pity chant (can't break). */
-type Cast = { kind: 'gust' | 'ult'; pow: number; hit: number; paid: number; safe?: boolean }
+type Cast = { kind: 'gust' | 'ult'; pow: number; hit: number; paid: number; safe?: boolean; archmageBonus?: number }
 const ELEMENTS: Record<Element, { icon: string; name: string; sub: string }> = {
   lightning: { icon: '⚡', name: 'สายฟ้า', sub: 'เป้าเดียว ฟาด 6 ฮิต (0.3–1.2x ต่อฮิต) ฆ่าบอส' },
   fire: { icon: '🔥', name: 'ไฟ', sub: 'ดาเมจกลาง 2x + เผาซ้อน (ลดฮีลศัตรู)' },
   ice: { icon: '❄️', name: 'น้ำแข็ง', sub: 'ดาเมจ 1.6x + ช้าลง · โดนซ้ำแช่แข็ง' },
-  arcane: { icon: '✨', name: 'เวทมนตร์', sub: 'ศรเวทและดาวตก ทะลวงเกราะเวท' },
 }
 type Actor = { hero: true } | { hero: false; m: Mon }
 const MINI_HINT: Record<string, string> = {
@@ -425,7 +425,7 @@ export class BattleScene extends Phaser.Scene {
     this.job = JOBS[s.job ?? 'novice']
     this.j2 = s.job2 && JOB2[s.job2]?.parent === this.job.id ? JOB2[s.job2] : undefined // 2nd job (design/second-jobs-v1.md)
     if (this.job.id === 'cleric') preloadPfx(this, CLERIC_PFX) // bake the pixelfx sheets now, not on the first cast
-    if (this.job.id === 'mage') preloadPfx(this, MAGE_PFX)
+    if (this.job.id === 'mage') { preloadPfx(this, MAGE_PFX); preloadPfx(this, MAGE_PFX_VARIANTS) }
     if (this.job.id === 'archer') preloadPfx(this, ARCHER_PFX)
     if (this.job.id === 'thief') preloadPfx(this, THIEF_PFX)
     if (this.job.id === 'swordsman') preloadPfx(this, SWORD_PFX) // 🤐 ดาบสยบมนตร์ / 🗡️ ดาบพิพากษา (Knight / Berserker cast the Skill 1 too)
@@ -441,10 +441,11 @@ export class BattleScene extends Phaser.Scene {
     this.sageInt = tb.int; this.heroVit = tb.vit; this.heroDex = tb.dex; this.heroWis = tb.wis; this.mdPower = mageDefPower(tb.int, tb.wis, s.baseLevel); this.casts = []; this.steady = false; this.endow = 0 // Phase 5 Mage · v78 DEX lowers the chant break
     this.heroLuk = tb.luk; this.heroStr = tb.str; this.heroTopStat = Math.max(tb.str, tb.dex, tb.agi); this.pet = s.pet ?? 'hawk' // Phase 4 Archer: hawk / gadget odds read base LUK · bm_k1 highest STR/DEX/AGI
     { const wpn = itemById(s.equipped.weapon ?? ''); this.j2Weapon = !!this.j2?.mastery.ok(wpn); this.hasShield = !wpn.twoHand && !!s.equipped.offhand && s.equipped.offhand !== 'none_off'; this.dualKnife = this.hasShield && itemById(s.equipped.offhand ?? '').wtype === 'dagger' }
-    this.frenzy = 0; this.frenzyAt = 0; this.s3Cd = 0; this.s4Cd = 0; this.boomCd = 0; this.rampage = 0; this.rampageAuraStop(); this.swAwaken = 0; this.swWave = false; this.swAuraStop(); this.charges = 0; this.monkGrit = 0; this.asuraExhaust = 0; this.allies = []; this.allyTxt.clear(); this.chargeTxt = undefined
+    this.frenzy = 0; this.frenzyAt = 0; this.s3Cd = 0; this.s4Cd = 0; this.boomCd = 0; this.rampage = 0; this.rampageAuraStop(); this.swAwaken = 0; this.swWave = false; this.swAuraStop(); this.clearMageVfxLoops(); this.charges = 0; this.monkGrit = 0; this.asuraExhaust = 0; this.allies = []; this.allyTxt.clear(); this.chargeTxt = undefined
     this.s2 = this.job.id === 'novice' ? undefined : skill2Picked(s.jobTree, this.job.id); this.s2Cd = 0; this.s1Cd = 0; this.swGuard = 0
     this.buf = { guard: 0, blood: 0, hawk: 0, mshield: 0, renew: 0, bless: 0, dawnWis: 0, lootAtk: 0, lootCrit: 0 }; this.s2Count = 0
     this.mgArcaneCharges = 0; this.mgFluxUsedThisTurn = false; this.mgOrbTurns = 0; this.mgFrostBomb = false; this.mgFusionCritMana = 0; this.mgTempestExtraHits = 0; this.mgInfernoAblazeMul = 1; this.mgSageSnakeUsed = false; this.mgActiveFusions = null
+    this.hwAegisAmp = 0; this.hwImprisonUsed = false; this.hwImprisonTurns = 0; this.pfGrandResCrit = 0; this.mgArchmageFlat = 0; this.mgLastElem = null; this.mgEquilActive = 1
     this.hcVit = { n: 0, turns: 0, amt: 0, delta: {} } // v119 💪 Holy Cross VIT stacks
     this.dawnWisAmt = 0; this.dawnWisDelta = {}; this.dawnCount = 0; this.gc = null // v102 ☀️ แสงแตก · v108 🌄 hit counter · v111 ✨ pulses
     this.blessOn = false; this.blessDelta = undefined; this.kyrie = { hp: 0, hits: 0 } // v77 พรแสง
@@ -475,7 +476,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.runElement = null
     if (this.job.id === 'mage') {
-      const els = this.runElements() // 📖 Sage / 🎓 Professor: 🔥⚡❄️ only (no ✨ Arcane)
+      const els = this.runElements() // 🔥⚡❄️ only
       const c = await this.choose({ name: 'เลือกธาตุท่าไม้ตาย', icon: '🔮', desc: 'รอบนี้ "เวทธาตุ" จะใช้ธาตุไหน?' },
         els.map((e) => ({ label: `${ELEMENTS[e].icon} ${ELEMENTS[e].name}`, sub: ELEMENTS[e].sub })))
       if (id !== this.runId) return
@@ -854,11 +855,12 @@ export class BattleScene extends Phaser.Scene {
     this.undrain()
     this.fightTurns = 0; this.timedOut = false
     this.turnHitsCur = 0; this.turnDmgCur = 0; this.turnHitsLast = 0; this.turnHitsTotal = 0; this.turnHitsPeak = 0; this.inHeroTurn = false; this.hideTurnCombo()
-    this.frenzy = 0; this.boomCd = 0; this.firstSwing = true; this.s1Weave = false; this.weaveBonus = 0; this.dodgeCdIcd = 0; this.detUsed = false; this.luckyIcd = false; this.leechLeft = this.st.maxHp * KIT.thiefLeechTurnCap; this.rampage = 0; this.rampageAuraStop(); this.swAwaken = 0; this.swWave = false; this.swAuraStop(); this.s1CtrDmgLeft = 0; this.kitSkillCritAdd = 0; this.knightPiercing = false; this.swHelixHits = 0; this.swVeng = 0; this.swCullBuff = 0; this.monHitsThisTurn = 0
+    this.frenzy = 0; this.boomCd = 0; this.firstSwing = true; this.s1Weave = false; this.weaveBonus = 0; this.dodgeCdIcd = 0; this.detUsed = false; this.luckyIcd = false; this.leechLeft = this.st.maxHp * KIT.thiefLeechTurnCap; this.rampage = 0; this.rampageAuraStop(); this.swAwaken = 0; this.swWave = false; this.swAuraStop(); this.clearMageVfxLoops(); this.s1CtrDmgLeft = 0; this.kitSkillCritAdd = 0; this.knightPiercing = false; this.swHelixHits = 0; this.swVeng = 0; this.swCullBuff = 0; this.monHitsThisTurn = 0
+    this.syncMageBarrierFx()
     this.rgTempo = 0; this.rgComboN = 0; this.rgDodgeIcd = 0; this.rgFlee = 0; this.rgDodged = false; this.rgAmbush = false; this.rgSnatchAmp = 0; this.rgSnatchTurns = 0; this.skPlagTurns = 0; this.skFullUsed = false // P3'a Rogue: per wave · 🥷 sk_d
     this.martyrUsed = false; this.lastStandUsed = false; this.thirdHits = 0; this.j2Hurt = false; this.monkGrit = 0; this.asuraExhaust = 0; this.awakenTurns = 0; this.awakenAbsorbed = 0; this.awakenUltPow = 1; this.clearAllies() // Crusader ★ ผู้พลีชีพ once per wave · allies last one wave · Awakening resets per wave
     this.inspireUsed = false; this.inspire = 0; this.earthDone = false // ⚜️ Paladin: once per fight
-    this.hwAmp = 0; this.mcOver = 0 // 🌌 Amplify · 🤖 Overclock
+    this.hwAmp = 0; this.hwAegisAmp = 0; this.hwImprisonUsed = false; this.hwImprisonTurns = 0; this.pfGrandResCrit = 0; this.mgArchmageFlat = 0; this.mgLastElem = null; this.mgEquilActive = 1; this.mcOver = 0 // 🌌 Amplify / Imprison / Keystones · 🤖 Overclock
     this.clearBookings() // v86: booked Skill 1-3 do not carry into the next wave (the ult booking does)
     this.zenyWave = 0; this.mirror = false; this.waveAllies() // Phase 4 Archer: pets / traps every wave
     this.casts = []; this.castFx(false); this.zenTurns = 0; this.endow = 0; this.rodUsed = false; this.sageFireBoltsTurn = 0; this.sageFireNovaUsed = false // Phase 5 Mage: a charge never carries into the next wave
@@ -1020,9 +1022,28 @@ export class BattleScene extends Phaser.Scene {
     if (this.j3Bless > 0) this.j3Bless--
     if (this.rgSnatchTurns > 0 && --this.rgSnatchTurns === 0) this.rgSnatchAmp = 0
     if (this.skPlagTurns > 0) this.skPlagTurns--
-    if (this.hwAmp > 0) this.hwAmp--
+    if (this.hwAmp > 0 && --this.hwAmp === 0) this.hwAegisAmp = 0
+    if (this.hwImprisonTurns > 0 && --this.hwImprisonTurns === 0 && this.alive().length && this.hp > 0) {
+      this.callout('💎 White Imprison แตก!', W / 2, 170, '#9fe3ff')
+      frostBombFx(this, HERO_X + 120, GROUND, true)
+      for (const m of [...this.alive()]) this.withSrc('other', () => this.strike(m, KIT3.highwizard.imprisonNovaMul, true, '#9fe3ff'))
+    }
     if (this.mcOver > 0) this.mcOver--
     if (this.inspire > 0) this.inspire--
+    if (this.st.j3HwOpener > 0 && !this.earthDone && this.alive().length) { // ☄️ High Wizard hw_a1 Comet Opener
+      this.earthDone = true
+      const el = this.element === 'lightning' || this.element === 'ice' ? this.element : 'fire'
+      const primer: MagePrimer = el === 'fire' ? 'ember' : el === 'lightning' ? 'conductive' : 'frost'
+      const col = el === 'fire' ? '#ff8c42' : el === 'lightning' ? '#ffe94a' : '#9fe3ff'
+      this.callout('☄️ Comet Opener!', W / 2, 170, col)
+      for (const m of [...this.alive()]) {
+        if (el === 'fire') cinderPillarFx(this, m.spr.x, GROUND)
+        else if (el === 'lightning') orbZapFx(this, 640, GROUND - 155, m.spr)
+        else frostBombFx(this, m.spr.x, GROUND, false)
+        this.withSrc('skill', () => this.strike(m, this.st.j3HwOpener, true, col))
+        if (!m.dead) this.applyMagePrimer(m, primer, 0)
+      }
+    }
     if (this.st.j3EarthDrive > 0 && !this.earthDone && this.alive().length) { // ⚜️ Earth Drive / 💥 Ranger Arrow Ambush: opens the fight
       this.earthDone = true
       if (this.st.j3Rn > 0) {
@@ -1231,7 +1252,10 @@ export class BattleScene extends Phaser.Scene {
     // resource tick
     this.sageFireBoltsTurn = 0; this.sageFireNovaUsed = false
     this.mgFluxUsedThisTurn = false; this.mgSageSnakeUsed = false
-    if (this.mgOrbTurns > 0) this.mgOrbTurns--
+    if (this.mgOrbTurns > 0) {
+      this.mgOrbTurns--
+      if (this.mgOrbTurns <= 0) { this.mgOrbFx?.stop(); this.mgOrbFx = undefined }
+    }
     if (this.job.resource === 'mana' && this.asuraExhaust <= 0) this.gainRes((this.st.resRegen * RES_RULES.manaPerTurnMul + Math.max(0, this.resMax() - this.res) * this.st.strManaMiss) * (1 - this.st.resRegenCut)) // + 💪 กายสู่เวท missing-Mana share (+ 🎓 Soul Change)
     this.overflow = this.st.mgOverflow > 0 && this.job.resource === 'mana' && this.res >= this.resMax() * 0.9 // mage talent พลังล้น
     this.auraNow = this.auraLeft > 0 ? this.st.mgAura : 0; if (this.auraLeft > 0) this.auraLeft-- // Mage core passive 🔮 ออร่าเวท: this turn's bonus, then one turn used up
@@ -1240,8 +1264,9 @@ export class BattleScene extends Phaser.Scene {
     if (this.job.resource === 'rage' && this.st.j2RageTurn > 0) this.gainRage(this.st.j2RageTurn * (this.ignorePainTurns > 0 ? 2 : 1))
     if (this.mgFrostBomb && this.alive().length) {
       this.mgFrostBomb = false
+      this.mgFrostCoreFx?.stop(); this.mgFrostCoreFx = undefined
       this.callout('💎 ไทม์บอมบ์น้ำแข็ง!', W / 2, 170, '#9fe3ff')
-      playPfx(this, 'frostNova', 700, GROUND, { scale: 1.4, speed: 1.5 })
+      frostBombFx(this, 700, GROUND, true)
       this.burst(700, GROUND - 20, 0x9fe3ff, 26, 260)
       for (const m of [...this.alive()]) {
         this.withSrc('other', () => this.strike(m, S2N.frostStarMul, true, '#9fe3ff'))
@@ -1271,7 +1296,8 @@ export class BattleScene extends Phaser.Scene {
     if (await this.skill4Turn()) return // Q 2026-11-24 Skill 4 takes the hero turn (a booked, paid ult goes first)
     if (this.smashQueued && this.smashCdLeft <= 0 && this.hx.silence > 0) this.floatText(HERO_X, GROUND - 140, `🤐 ใบ้! อีก ${this.hx.silence} เทิร์น`, '#c9a8ff')
     const asuraNeed = this.j2?.id === 'monk' && this.st.j2Asura > 0 ? KIT2.monk.asuraMinAt : 0
-    const ultCost = this.ultCost()
+    const ultOv = archmageOverload(this.job.resource === 'mana' && this.st.mgArchmage > 0, this.ultCost())
+    const ultCost = ultOv.cost
     const ultWaiting = this.smashQueued && this.smashCdLeft <= 0 && this.hx.silence <= 0 // ult ready and booked
     if (ultWaiting && this.res >= ultCost && this.charges >= asuraNeed) {
       this.smashQueued = false
@@ -1280,15 +1306,18 @@ export class BattleScene extends Phaser.Scene {
       this.ultOpen = 1 + this.pk.ultBoost // legend เปิดฉากเต็มแรง (v78: every ult)
       this.fightUlts++
       this.popSkill('ult')
+      this.mgArchmageFlat = ultOv.flatBonus
       await this.asSkill(() => (this.job.id === 'novice' ? this.smash() : this.ultimate()), 'ult', 'ult')
       if (!this.casts.some((c) => c.kind === 'ult')) await this.afterUlt() // a chanted ult runs these when it lands
       await this.faithBurst() // v84 ศรัทธา: an ult heal can fill Faith too
       return
     }
     if (ultWaiting) this.floatText(HERO_X, GROUND - 140, this.charges < asuraNeed ? `🔵 ลูกพลังไม่พอ อาชูร่า (${this.charges}/${asuraNeed})` : `🔷 Mana ไม่พอ ult (${Math.floor(this.res)}/${ultCost})`, '#5aa0ff') // keep it booked, save Mana/charges for it
-    const cost = this.shadowTurns > 0 && this.job.id === 'thief' ? 0 : autoCost(this.job, this.st) // 👤 ร่างเงา: Skill 1 free
+    const baseS1Cost = this.shadowTurns > 0 && this.job.id === 'thief' ? 0 : autoCost(this.job, this.st) // 👤 ร่างเงา: Skill 1 free
+    const s1Ov = archmageOverload(this.job.resource === 'mana' && this.st.mgArchmage > 0, baseS1Cost)
+    const cost = s1Ov.cost
     const s1Ok = mayCast(!this.autoUlt, this.book.s1) && !(swordS1On(this.job) && this.s1Cd > 0) // ⚔️ ดาบสยบมนตร์ has a cooldown · v86: manual mode only casts Skill 1 when it is booked, otherwise a basic attack (saves Mana for the ult)
-    const castS1 = async () => { const inShadow = this.shadowTurns > 0; this.spendRes(cost); this.book.s1 = false; this.popSkill('s1'); await this.asSkill(() => this.autoSkill(), 'skill', 's1'); if (this.job.id === 'thief' && !inShadow) this.s1Weave = true } // P2'a สลับคม: next turn is a basic attack (Q3: not after a free ร่างเงา cast)
+    const castS1 = async () => { const inShadow = this.shadowTurns > 0; this.spendRes(cost); this.book.s1 = false; this.popSkill('s1'); this.mgArchmageFlat = s1Ov.flatBonus; await this.asSkill(() => this.autoSkill(), 'skill', 's1'); if (this.job.id === 'thief' && !inShadow) this.s1Weave = true } // P2'a สลับคม: next turn is a basic attack (Q3: not after a free ร่างเงา cast)
     if (this.job.id === 'cleric') { // v59 Q: the Priest smashes EVERY turn; Skill 1 rides along (heal first when low, holy light after the smash)
       // M2 (eval §2.2 A.3): a booked ult no longer blocks Skill 1 outright (was `!ultWaiting`): the low-HP heal always goes,
       // the holy light goes when the Mana left still reaches the ult by next turn (same rule as the Swordsman S1)
@@ -1441,7 +1470,7 @@ export class BattleScene extends Phaser.Scene {
     this.res -= n
     if (this.st.clManaHeal > 0 && this.job.resource === 'mana' && this.hp > 0) this.heal(n * this.st.clManaHeal, true)
   }
-  private gainRes(n: number) { if (this.job.resource && this.job.resource !== 'rage') { this.soulChange(this.res + n - this.resMax()); this.res = Math.min(this.resMax(), this.res + n) } }
+  private gainRes(n: number) { if (this.job.resource && this.job.resource !== 'rage') { this.soulChange(this.res + n - this.resMax()); this.res = Math.min(this.resMax(), this.res + n); this.syncMageBarrierFx() } }
   /** 🎓 💧 Soul Change: Mana that would spill past max becomes a ward. */
   private soulChange(over: number) {
     const w = soulChangeShield(this.st, over)
@@ -1547,7 +1576,8 @@ export class BattleScene extends Phaser.Scene {
     if (!magic && !this.allyHitting && this.st.swBloodFuryDmg > 0) mul *= bloodFuryDmgMul(this.hp, this.st.maxHp, this.st.swBloodFuryDmg) // 🩸 สัญญาคลั่งเลือด
     if (this.st.swVsMute > 0 && (m.charging || (m.mSilence ?? 0) > 0)) mul *= 1 + this.st.swVsMute // ⚔️ เจาะจังหวะ
     if (!magic && this.src === 'ult' && this.job.id === 'swordsman' && !this.isProcHit()) { const full = swordAwakenUlt(this.j2?.id) && !this.knightPiercing; mul *= swordExecMul(m.hp / Math.max(1, m.def.hp), m.def.ai === 'boss' || !!m.def.mini, full ? 1 : SWORD_MANA.execLineShare, this.st.swExecAdd + this.st.swExecBonus) } // ⚖️ คำพิพากษา (+ ⚖️ คมพิพากษา + ⚖️ ตราพิพากษา): every Swordsman-line ult hit (job1/2/3; job1 + Knight 🔱 full curve except multi-hit Pierce), read per hit so multi-hit Pierce ramps
-    if (magic && this.hwAmp > 0) mul *= 1 + KIT3.highwizard.amp + this.st.j3HwAmp // 🌌 Mystical Amplification
+    if (magic && this.hwAmp > 0) mul *= 1 + KIT3.highwizard.amp + this.st.j3HwAmp + this.hwAegisAmp // 🌌 Mystical Amplification + Arcane Aegis
+    if (magic && !this.isProcHit() && this.mgEquilActive !== 1) mul *= this.mgEquilActive // ♾️ Elemental Equilibrium
     if (magic && !ELEM_SRC.has(this.src)) mul *= 1 + this.st.elemDmg
     const canFalconCrit = falconCrit > 0 && m.huntMark > 0
     const wlCrit = !magic && this.st.j3Wl > 0 ? this.res * KIT3.warlord.rageCritPer + this.frenzy * this.st.j3WlBlitz : 0
@@ -1585,6 +1615,7 @@ export class BattleScene extends Phaser.Scene {
     const critDmgAdd = (magic ? 0 : this.condCritDmg(m, opener)) + (falconCrit > 0 && m.huntMark > 0 ? Math.max(0, 1.5 - this.st.critMul) : 0) + (m.huntMark > 0 ? this.st.j2StanceMarkCritDmg : 0) + (!magic && this.st.j3Wl > 0 ? this.res * KIT3.warlord.rageCritDmgPer : 0) + (this.isProcHit() && (!this.reacting || this.st.j3PfCritMana > 0) ? this.st.procCritMul : 0) + chargeDmgAdd // 🎓 reactions take procCritMul only with 🎯 จุดอ่อนธาตุ
     const wasForce = this.forceCrit; if (release || shadowSure || opener) this.forceCrit = true // sure crits keep full crit power (critPow)
     const r = this.roll(mul, magic, crit, critDmgAdd); this.forceCrit = wasForce
+    if (magic && this.mgArchmageFlat > 0 && !this.isProcHit()) r.dmg += this.mgArchmageFlat // ⚡ Archmage Overload flat bonus
     if (coatFlat > 0) r.dmg += Math.round(coatFlat * skillCutMul * j2m)
     const up = this.src === 'ult' ? this.st.ultPierce : 0 // v78 บดกระดูก: ult pierce
     const awPierce = !magic && this.st.j3Rn > 0 && (this.awakenTurns > 0 || this.stampedeFiring) ? this.st.j2Spiral : 0
@@ -1712,6 +1743,57 @@ export class BattleScene extends Phaser.Scene {
   private swAuraStop() { this.swAura?.stop(); this.swAura = undefined }
   private rampageAura?: { stop: () => void } // 👹 บ้าระห่ำ lasting crimson aura (VFX only)
   private rampageAuraStop() { this.rampageAura?.stop(); this.rampageAura = undefined }
+  private mgBarrierFx?: MageLoopHandle
+  private mgOrbFx?: MageLoopHandle
+  private mgFrostCoreFx?: MageLoopHandle
+  private clearMageVfxLoops() {
+    this.mgBarrierFx?.stop(); this.mgBarrierFx = undefined
+    this.mgOrbFx?.stop(); this.mgOrbFx = undefined
+    this.mgFrostCoreFx?.stop(); this.mgFrostCoreFx = undefined
+  }
+  private syncMageBarrierFx() {
+    if (this.job.id !== 'mage' || this.job.resource !== 'mana' || this.hp <= 0) {
+      this.mgBarrierFx?.stop(); this.mgBarrierFx = undefined
+      return
+    }
+    const bp = mageBarrierParams(this.st.mgBarrierRank, this.heroWis, this.st.mgMedusaKeystone > 0, this.st.mgBarrierAbsorbAdd, this.st.mgBarrierEffAdd + this.st.j3HwAegis)
+    const aboveFloor = this.res > Math.floor(this.resMax() * bp.floorPct)
+    if (aboveFloor && !this.mgBarrierFx) this.mgBarrierFx = manaBarrierLoop(this, HERO_X, GROUND)
+    else if (!aboveFloor && this.mgBarrierFx) { this.mgBarrierFx.stop(); this.mgBarrierFx = undefined }
+  }
+  private hwAegisAmp = 0
+  private hwImprisonUsed = false
+  private hwImprisonTurns = 0
+  private pfGrandResCrit = 0
+  private mgArchmageFlat = 0
+  private mgLastElem: string | null = null
+  private mgEquilActive = 1
+  private async withEquil(el: string, fn: () => Promise<void> | void) {
+    const prevActive = this.mgEquilActive
+    this.mgEquilActive = mageEquilMul(this.st.mgEquil > 0, this.mgLastElem, el)
+    try {
+      await fn()
+    } finally {
+      this.mgLastElem = el
+      this.mgEquilActive = prevActive
+    }
+  }
+  /** 🌌 Mystical Amplification while charging: fires 1 free ✨ ศรมนต์ guard volley. */
+  private async hwChargeGuard() {
+    if (this.st.j3Hw <= 0 || this.hp <= 0 || !this.alive().length) return
+    this.floatText(HERO_X, GROUND - 170, '🌌 Mystical Guard: ✨ ศรมนต์!', '#9fb8ff')
+    await this.asSkill(() => this.mageArcaneS1(1 + this.st.s1Pow + this.auraNow), 'skill', 's1')
+  }
+  /** 💎 High Wizard hw_a4 ★ White Imprison: 1/fight stasis on HP < 35% or Mana Barrier hitting floor. */
+  private checkHwImprison(barrierBroke: boolean) {
+    if (this.st.j3HwImprison <= 0 || this.hwImprisonUsed || this.hp <= 0) return
+    const P = KIT3.highwizard
+    if (this.hp >= this.st.maxHp * P.imprisonHpAt && !barrierBroke) return
+    this.hwImprisonUsed = true
+    this.hwImprisonTurns = P.imprisonTurns
+    this.gainRes(Math.round(this.resMax() * P.imprisonManaPct))
+    this.callout('💎 White Imprison!', HERO_X + 120, GROUND - 150, '#9fe3ff')
+  }
   private heroStr = 0 // total STR at fight start (✨ เคลือบดาบสวรรค์ per 10 STR)
   private swWaveReUsed = false // ★ คลื่นซ้ำ used this awaken
   private swAwaken = 0 // ⚔️ ปลุกดาบ: awakened hero turns left (counting the current one) · swWave = 🌊 คลื่นดาบ still loaded, swWavePow its hit power (fixed at cast)
@@ -1975,25 +2057,29 @@ export class BattleScene extends Phaser.Scene {
     }
     this.afterBless()
   }
-  /** 🌌 High Wizard Storm Gust cast: ❄️ Frost Nova (more hits, harder on chilled) / ⚡ Jupitel Thunder (one target, bolts push the gauge) · then Amplify. */
+  /** 🌌 High Wizard Storm Gust cast: ❄️ Absolute Zero (hits + shatter splash) / ⚡ Jupitel Overdrive (7 bolts + free ศรมนต์) · then Amplify. */
   private async gustCast(pow: number) {
     if (this.st.j3Hw <= 0) { await this.stormGust(pow); return }
     const P = KIT3.highwizard, s = save(), heirOn = (b: string) => this.st.j3Heir > 0 && branchPts(s.job2Tree, b) >= P.heirNeed, k = pow * (1 + this.st.j3VarMul)
     if (s.job3Var === 'b') {
       const V = P.varB, t = this.bossTarget() ?? this.front()[0], heir = heirOn(V.branch)
       if (t) {
-        this.callout('⚡ Jupitel Thunder!', W / 2, 170, '#bfe6ff')
+        this.callout('⚡ Jupitel Overdrive!', W / 2, 170, '#bfe6ff')
         for (let i = 0; i < V.hits && !t.dead; i++) {
           playPfx(this, 'zap', t.spr.x, t.spr.y - t.spr.displayHeight * 0.45, { scale: 1.2, speed: 1.6 })
           this.strike(t, (V.mul + this.st.j2LovMul * V.mul) * k, true, '#bfe6ff')
           if (!t.dead) t.gauge -= V.push
+          if ((i + 1) % V.boltEvery === 0 && !t.dead && this.hp > 0) {
+            await arcaneBarrageFx(this, HERO_X + 26, GROUND - 46, t.spr, 'base', i)
+            if (!t.dead) this.withSrc('other', () => this.strike(t, mageAutoMul(this.st, MAGE_S1.boltMul) * (1 + this.st.s1Pow), true, '#c9a8ff'))
+          }
           await this.wait(90)
         }
-        if (heir && !t.dead) { if (t.def.ai === 'boss') t.gauge -= V.push * V.hits; else this.stunMon(t) }
+        if (heir && !t.dead) { if (t.def.ai === 'boss') t.gauge -= V.push * 2; else this.stunMon(t) }
       }
     } else {
       const V = P.varA
-      await this.stormGust(k, { hits: V.hits + (heirOn(V.branch) ? V.heirHits : 0), vsChill: V.vsChill })
+      await this.stormGust(k, { hits: V.hits + (heirOn(V.branch) ? V.heirHits : 0), vsChill: V.vsChill, shatterSplash: V.shatterSplash })
     }
     this.fireHoverOrbZap()
     this.amplify()
@@ -2003,22 +2089,30 @@ export class BattleScene extends Phaser.Scene {
     if (this.st.j3Hw <= 0 || this.hp <= 0) return
     const P = KIT3.highwizard
     this.hwAmp = P.ampTurns + 1
-    this.floatText(HERO_X, GROUND - 185, `🌌 Amplify +${Math.round((P.amp + this.st.j3HwAmp) * 100)}% (${P.ampTurns} เทิร์น)`, '#9fb8ff')
+    this.floatText(HERO_X, GROUND - 185, `🌌 Amplify +${Math.round((P.amp + this.st.j3HwAmp + this.hwAegisAmp) * 100)}% (${P.ampTurns} เทิร์น)`, '#9fb8ff')
   }
-  /** 🌌 Gravitation Field: after the Ult, every monster x Pm through part of M.DEF + boss gauge push (root u3Pow multiplies it). */
+  /** 🌌 Event Horizon (upgraded Gravitation Field): absorbs Skill 2 Primers for Singularity Fusion + drains Mana. */
   private async gravitation(h2: number) {
-    const P = KIT3.highwizard, waves = 1 + Math.round(this.st.j3GospelField)
+    const P = KIT3.highwizard, waves = 1 + Math.round(this.st.j3GospelField) + (this.st.mgSingularity > 0 ? 1 : 0)
     for (let w = 0; w < waves && this.alive().length && this.hp > 0; w++) {
-      this.callout('🌌 Gravitation Field!', W / 2, 170, '#9fb8ff')
-      playPfx(this, 'magicCircle', 700, GROUND, { scale: 1.5, speed: 1.3 })
-      this.shake(200, 0.012)
+      this.callout('🌌 Event Horizon!', W / 2, 170, '#9fb8ff')
+      eventHorizonFx(this, 700, GROUND)
+      const live = this.alive()
+      const { fusions } = this.beginMageFusion(this.element, live)
       let hit = 0
-      for (const m of this.alive()) {
-        this.burst(m.spr.x, m.spr.y - 30, 0x6a5acd, 14, 180)
-        if (this.strike(m, P.gravMul * h2 * (1 + this.st.u3Pow), true, '#9fb8ff', P.gravPierce + this.st.j3Pierce) > 0) hit++
-        if (!m.dead && m.def.ai === 'boss') m.gauge -= P.gravPush
+      try {
+        for (const m of live) {
+          this.burst(m.spr.x, m.spr.y - 30, 0x6a5acd, 14, 180)
+          if (this.strike(m, P.gravMul * h2 * (1 + this.st.u3Pow), true, '#9fb8ff', P.gravPierce + this.st.j3Pierce) > 0) hit++
+          if (!m.dead && m.def.ai === 'boss') m.gauge -= P.gravPush
+        }
+        this.finishMageFusion(fusions, h2 * (1 + this.st.u3Pow))
+      } finally {
+        this.clearMageFusionState()
       }
-      if (this.st.j3HwDrain > 0 && hit > 0) { this.gainRes(this.st.j3HwDrain * hit); this.floatText(HERO_X, GROUND - 165, `💧 Soul Drain +${this.st.j3HwDrain * hit}`, '#7ec8ff') }
+      const perHitDrain = P.gravDrainBase + this.st.j3HwDrain
+      const drain = Math.round(perHitDrain * hit * (this.st.mgSingularity > 0 ? 1.5 : 1))
+      if (drain > 0) { this.gainRes(drain); this.floatText(HERO_X, GROUND - 165, `💧 Soul Drain +${drain}`, '#7ec8ff') }
       await this.wait(BATTLE.stepMs * 0.25)
     }
     this.amplify()
@@ -3000,14 +3094,16 @@ export class BattleScene extends Phaser.Scene {
     if (!mayCast(!this.autoUlt, this.book.s3)) return // v86: manual mode waits for the booking
     if (j2.id === 'monk' && this.st.j2Asura > 0 && this.autoUlt && !this.book.s3 && this.smashCdLeft <= 0 && this.charges < KIT2.monk.asuraMinAt) return // save charges for Asura in auto mode when ready
     if (j2.id === 'monk' && this.charges < KIT2.monk.thunderMin) return // Falling Thunder needs charges
-    const cost = this.s3Cost()
+    const s3Ov = archmageOverload(this.job.resource === 'mana' && this.st.mgArchmage > 0, this.s3Cost())
+    const cost = s3Ov.cost
     if (this.res < cost) return
     if (this.smashQueued && this.smashCdLeft <= 0 && this.res - cost < this.ultCost()) return
     this.spendRes(cost)
     this.s3Cd = j2.id === 'berserker' && this.st.j3Wl <= 0 ? KIT2.berserker.waveCdJ2 : j2.skill3.cd
     this.book.s3 = false; this.popSkill('s3')
     const pow = 1 + this.st.s3Pow
-    if (j2.id === 'wizard' && this.charge({ kind: 'gust', pow, hit: pow, paid: 0 }, this.res + cost)) return // Storm Gust charges a turn
+    if (j2.id === 'wizard' && this.charge({ kind: 'gust', pow, hit: pow, paid: 0, archmageBonus: s3Ov.flatBonus }, this.res + cost)) { await this.hwChargeGuard(); return } // Storm Gust charges a turn
+    this.mgArchmageFlat = s3Ov.flatBonus
     await this.asSkill(async () => {
       const prevS3 = this.inS3
       this.inS3 = true
@@ -3413,9 +3509,10 @@ export class BattleScene extends Phaser.Scene {
     this.casts = []; this.castFx(false)
     for (const c of casts) {
       if (!this.alive().length || this.hp <= 0) return
-      if (c.kind === 'gust') await this.asSkill(async () => { await this.skillName(this.j2!.skill3); await this.gustCast(c.pow) }, 'skill')
+      this.mgArchmageFlat = c.archmageBonus ?? 0
+      if (c.kind === 'gust') await this.asSkill(async () => { await this.skillName(this.j2!.skill3); await this.withEquil(this.element, () => this.gustCast(c.pow)) }, 'skill')
       else {
-        await this.asSkill(async () => { await this.skillName(this.job.ult); if (this.j2?.id === 'wizard') await this.wizUlt(c.pow, c.hit); else { sfx.slam(); await this.ultNow(c.pow, c.hit) } }, 'ult', 'ult')
+        await this.asSkill(async () => { await this.skillName(this.job.ult); if (this.j2?.id === 'wizard') await this.withEquil(this.element, () => this.wizUlt(c.pow, c.hit)); else { sfx.slam(); await this.ultNow(c.pow, c.hit) } }, 'ult', 'ult')
         await this.afterUlt()
       }
     }
@@ -3457,16 +3554,21 @@ export class BattleScene extends Phaser.Scene {
     await this.wait(BATTLE.stepMs * 0.3)
   }
   /** ❄️ Storm Gust: every monster, N hits x Pm; the last hit freezes (boss / mini: chill + gauge push). */
-  private async stormGust(pow: number, nova?: { hits: number; vsChill: number }) {
+  private async stormGust(pow: number, nova?: { hits: number; vsChill: number; shatterSplash?: number }) {
     const Z = KIT2.wizard, mul = (Z.gustMul + this.st.j2GustMul) * pow, gustHits = Z.gustHits + (nova?.hits ?? 0)
-    this.callout(nova ? '❄️ Frost Nova!' : '❄️ Storm Gust!', W / 2, 170)
+    this.callout(nova ? '❄️ Absolute Zero!' : '❄️ Storm Gust!', W / 2, 170)
     this.cameras.main.flash(120, 159, 227, 255)
     playPfx(this, 'frostNova', 700, GROUND, { scale: 1.4, speed: 1.4 })
     for (let h = 0; h < gustHits; h++) {
       this.burst(700, GROUND - 40, 0x9fe3ff, 24, 300)
       playPfx(this, 'iceSpikes', 620 + h * 35, GROUND, { scale: 1.1, speed: 1.6 })
       for (const m of this.alive()) {
-        this.strike(m, mul * (nova && (m.chill > 0 || m.frozen) ? 1 + nova.vsChill : 1), true, '#9fe3ff')
+        const chilled = m.chill > 0 || m.frozen
+        this.strike(m, mul * (nova && chilled ? 1 + nova.vsChill : 1), true, '#9fe3ff')
+        if (nova?.shatterSplash && chilled) {
+          const adj = this.alive().find((o) => o !== m)
+          if (adj) this.withSrc('other', () => this.strike(adj, mul * nova.shatterSplash!, true, '#9fe3ff'))
+        }
         if (h < gustHits - 1 || m.dead) continue
         m.chill = Math.max(m.chill, Z.gustChill + this.st.chillPlus)
         if (m.def.ai === 'boss') m.gauge -= Z.gustPush
@@ -3479,7 +3581,14 @@ export class BattleScene extends Phaser.Scene {
   }
   /** Ult วิวัฒน์ of the Mage 2nd jobs. Wizard charges a turn first (ร่ายใหญ่). */
   private async mageUlt2(live: Mon[], p2: number, h2: number) {
-    if (this.j2!.id === 'wizard') { if (!this.charge({ kind: 'ult', pow: p2, hit: h2, paid: 0 }, this.res + this.ultCost())) await this.wizUlt(p2, h2); return }
+    if (this.j2!.id === 'wizard') {
+      if (!this.charge({ kind: 'ult', pow: p2, hit: h2, paid: 0, archmageBonus: this.mgArchmageFlat }, this.res + this.ultCost())) {
+        await this.withEquil(this.element, () => this.wizUlt(p2, h2))
+      } else {
+        await this.hwChargeGuard()
+      }
+      return
+    }
     // 🚫 Dispell + Spell Breaker: strip every monster, steal Mana, smash the caster (charging one first)
     const S = KIT2.sage, t = this.alive().find((m) => m.charging) ?? live[0]
     const manaBefore = this.res + this.ultCost() // 🔮 Foresight reads the Mana the cast started with
@@ -3528,8 +3637,8 @@ export class BattleScene extends Phaser.Scene {
     if (this.st.elemWheel > 0) this.wheelElement(el)
     this.fireHoverOrbZap()
   }
-  /** Elements this run can pick: Sage / Professor skip ✨ Arcane (their perks are 🔥⚡❄️). */
-  private runElements() { return (Object.keys(ELEMENTS) as Element[]).filter((e) => this.j2?.id !== 'sage' || e !== 'arcane') }
+  /** Elements this run can pick (🔥 / ⚡ / ❄️). */
+  private runElements(): Element[] { return Object.keys(ELEMENTS) as Element[] }
   /** talent วงล้อธาตุ: the next element after `el` (Sage skips Arcane). */
   private wheelElement(el: Element) {
     const els = this.runElements()
@@ -3560,16 +3669,6 @@ export class BattleScene extends Phaser.Scene {
           this.dotIcon(t)
           if (fus?.id === 'inferno_overcharge') this.tryAblazeDetonate(t)
         }
-      }
-      return
-    }
-    if (el === 'arcane') { // ✨ Star Fall
-      this.callout('✨ Star Fall!', W / 2, 170)
-      playPfx(this, 'magicCircle', 700, GROUND, { scale: 1.4, speed: 1.4 })
-      playPfx(this, 'starFall', 700, GROUND, { scale: 1.5, speed: 1.3 })
-      for (const m of this.alive()) {
-        playPfx(this, 'arcaneMissiles', m.spr.x, GROUND, { scale: 1.2, speed: 1.6 })
-        this.strike(m, (Z.meteorMul + this.st.j2MeteorMul) * pow, true, '#c9a8ff')
       }
       return
     }
@@ -3610,9 +3709,6 @@ export class BattleScene extends Phaser.Scene {
           if (el === 'lightning') {
             playPfx(this, 'lightningStrike', t.spr.x, GROUND, { scale: 1.1, speed: 1.8 })
             dealt = this.withSrc('other', () => this.zap(t, boltMul, '#bfe6ff', false))
-          } else if (el === 'arcane') {
-            playPfx(this, 'arcaneMissiles', t.spr.x, GROUND, { scale: 1.1, speed: 1.6 })
-            dealt = this.withSrc('other', () => this.strike(t, boltMul, true, '#c9a8ff'))
           } else if (el === 'ice') {
             playPfx(this, 'iceLance', t.spr.x, t.spr.y - t.spr.displayHeight * 0.4, { scale: 1.1, speed: 1.6 })
             dealt = this.withSrc('other', () => this.strike(t, boltMul, true, '#9fe3ff'))
@@ -3759,8 +3855,9 @@ export class BattleScene extends Phaser.Scene {
   /** Spend the mark (layers / 🏷️ residue), hit, 🔁 Double Casting echo, 🔺 Convergence, 💥 hand the mark on. */
   private fireReaction(m: Mon, kind: ProfReaction, el: ProfMark) {
     const ui = REACTION_UI[kind], layers = (m.markLayers ?? 1) - 1
+    const residue = Math.min(1, this.st.j3PfResidue + (this.st.mgAlchemist > 0 ? 0.5 : 0))
     if (layers > 0) m.markLayers = layers
-    else if (Math.random() < this.st.j3PfResidue) this.floatText(m.spr.x, m.spr.y - m.spr.displayHeight - 62, '🏷️ ตราติดทน', '#c9a8ff')
+    else if (Math.random() < residue) this.floatText(m.spr.x, m.spr.y - m.spr.displayHeight - 62, '🏷️ ตราติดทน', '#c9a8ff')
     else this.clearMark(m)
     this.pfSet.add(kind)
     this.floatText(m.spr.x, m.spr.y - m.spr.displayHeight - 48, `${ui.name}!`, ui.color)
@@ -3779,10 +3876,12 @@ export class BattleScene extends Phaser.Scene {
   private reactionHit(t: Mon | undefined, kind: ProfReaction, share: number) {
     if (!t || t.dead || this.hp <= 0) return
     const P = KIT3.professor, ui = REACTION_UI[kind]
-    const amp = share * (this.pfConverged ? 1 + P.convergeAmp : 1) * (this.endow > 0 ? 1 + KIT2.sage.endowAmp + this.st.j2EndowAmp : 1) * (this.pfVarLive ? 1 + this.pfVarMul : 1)
+    const grandRes = this.pfField > 0 && (t.mgPrimerTurns ?? 0) > 0
+    const convAmp = P.convergeAmp + (this.st.mgAlchemist > 0 ? 0.3 : 0)
+    const amp = share * (this.pfConverged ? 1 + convAmp : 1) * (this.endow > 0 ? 1 + KIT2.sage.endowAmp + this.st.j2EndowAmp : 1) * (this.pfVarLive ? 1 + this.pfVarMul : 1) * (grandRes ? 1 + P.grandResAmp : 1)
     const leg = profLegacy(this.st, { f: this.pfPts('sg_f'), l: this.pfPts('sg_l'), i: this.pfPts('sg_i') })
-    const prev = { ls: this.lsMul, auto: this.autoSpelling, force: this.forceCrit }
-    this.reacting = true; this.lsMul = 0; this.autoSpelling = false // the Endow amp is applied once above, not again via autoSpelling
+    const prev = { ls: this.lsMul, auto: this.autoSpelling, force: this.forceCrit, grCrit: this.pfGrandResCrit }
+    this.reacting = true; this.lsMul = 0; this.autoSpelling = false; this.pfGrandResCrit = grandRes ? P.grandResCrit : 0 // the Endow amp is applied once above, not again via autoSpelling
     let crit = false
     const hit = (m: Mon, k: number) => {
       if (m.dead) return
@@ -3793,7 +3892,9 @@ export class BattleScene extends Phaser.Scene {
     }
     try {
       if (kind === 'overload') { // 💥 every monster + armor break
-        playPfx(this, 'thunderclap', 700, GROUND, { scale: 1.3, speed: 1.6 })?.setTint(ui.tint)
+        const front = this.front()[0]
+        if (front) profReactionFx(this, front.spr.x, front.spr.y - front.spr.displayHeight * 0.4, kind)
+        else profReactionFx(this, 700, GROUND - 40, kind)
         this.cameras.main.flash(70, 255, 211, 107)
         for (const o of this.alive()) { hit(o, reactionMul(kind) * amp); if (!o.dead) { o.armorBrk = Math.max(o.armorBrk, P.ovlBreak); this.dotIcon(o) } }
       } else {
@@ -3802,8 +3903,7 @@ export class BattleScene extends Phaser.Scene {
         for (const o of tgts) {
           if (o.dead) continue
           const frozen = o.frozen
-          if (kind === 'vaporize') { playPfx(this, 'fireball', o.spr.x, o.spr.y - o.spr.displayHeight * 0.4, { scale: 1.3, speed: 1.6 })?.setTint(ui.tint); playPfx(this, 'frostNova', o.spr.x, GROUND, { scale: 0.9, speed: 1.8 })?.setTint(ui.tint) }
-          else playPfx(this, 'lightningStrike', o.spr.x, GROUND, { scale: 1.15, speed: 1.7 })?.setTint(ui.tint)
+          profReactionFx(this, o.spr.x, o.spr.y - o.spr.displayHeight * 0.45, kind)
           hit(o, reactionMul(kind, frozen) * amp)
           if (o.dead) continue
           if (kind === 'vaporize' && frozen) { o.frozen = false; o.stunTurns = 0; if (!o.charging) o.spr.clearTint(); this.floatText(o.spr.x, o.spr.y - o.spr.displayHeight - 30, '💨 ตีแตก!', '#ffb08a') }
@@ -3819,7 +3919,7 @@ export class BattleScene extends Phaser.Scene {
       if (kind !== 'overload' && leg.ice > 0 && !t.dead) { t.permafrost = Math.min(KIT2.sage.perk.iceMax - 1, (t.permafrost ?? 0) + leg.ice); this.dotIcon(t) }
       if (crit && this.st.j3PfCritMana > 0) this.gainRes(this.st.j3PfCritMana) // 🎯 จุดอ่อนธาตุ
     } finally {
-      this.reacting = false; this.lsMul = prev.ls; this.autoSpelling = prev.auto; this.forceCrit = prev.force
+      this.reacting = false; this.lsMul = prev.ls; this.autoSpelling = prev.auto; this.forceCrit = prev.force; this.pfGrandResCrit = prev.grCrit
     }
   }
   /** 🔺 สมการตรีธาตุ: all 3 reactions this wave -> Convergence on every monster, reactions stronger until the wave ends. */
@@ -3827,10 +3927,10 @@ export class BattleScene extends Phaser.Scene {
     const P = KIT3.professor
     this.pfConverged = true
     this.callout('🔺 Convergence! สมการตรีธาตุ', W / 2, 170, '#c9a8ff')
-    playPfx(this, 'magicCircle', 700, GROUND, { scale: 1.4, speed: 1.5 })?.setTint(0xc9a8ff)
+    profReactionFx(this, 700, GROUND - 55, 'convergence')
     const prev = { r: this.reacting, auto: this.autoSpelling, ls: this.lsMul }
     this.reacting = true; this.autoSpelling = false; this.lsMul = 0
-    try { for (const o of this.alive()) this.withSrc('other', () => this.strike(o, P.convergeMul, true, '#c9a8ff')) } finally { this.reacting = prev.r; this.autoSpelling = prev.auto; this.lsMul = prev.ls }
+    try { for (const o of this.alive()) this.withSrc('other', () => this.strike(o, P.convergeMul * (this.st.mgAlchemist > 0 ? 1.3 : 1), true, '#c9a8ff')) } finally { this.reacting = prev.r; this.autoSpelling = prev.auto; this.lsMul = prev.ls }
   }
   /** A melee swing landed: 👊 Spell Fist rotates 🔥→⚡→❄️, otherwise an Endowed swing carries the Endow element. */
   private profSwing(f: Mon) {
@@ -3870,11 +3970,16 @@ export class BattleScene extends Phaser.Scene {
     this.pfVarLive = true
     try { for (const m of [...this.alive()]) this.profApply(m, el, this.pfLayers) } finally { this.pfVarLive = false }
   }
-  /** 💎 Soul Burst (Ult วิวัฒน์ 2): burn all Mana into the front smash, then ignite every mark at once. */
+  /** 💎 Soul Burst (Ult วิวัฒน์ 2): burn excess Mana above safety floor into front smash + Soul Barrier, then ignite every mark. */
   private async soulBurstUlt(t: Mon | undefined, h2: number, manaBefore: number) {
     const S = KIT2.sage, sb = soulBurst(this.st, this.res, this.resMax()), k3 = 1 + this.st.u3Pow
     const cdCut = foresightCdCut(this.st, manaBefore, this.resMax())
     this.res = sb.left
+    this.syncMageBarrierFx()
+    if (sb.barrier > 0) {
+      this.addShield(sb.barrier, true)
+      this.floatText(HERO_X, GROUND - 135, `🛡️ Soul Barrier +${sb.barrier}`, '#9fe3ff')
+    }
     this.callout(`💎 Soul Burst! เผา Mana ${sb.burnt}`, W / 2, 205, '#c9a8ff')
     if (t && !t.dead) await this.lunge(t, () => {
       playPfx(this, 'arcaneBeam', t.spr.x - 30, GROUND, { scale: 1.3, speed: 1.5 })?.setTint(0xc9a8ff)
@@ -4008,7 +4113,8 @@ export class BattleScene extends Phaser.Scene {
     const iceBonus = target && (target.chill > 0 || target.frozen) ? (this.st.j2IcePerk > 0 ? KIT2.sage.perk.iceCritBonus : 0) + this.st.j2IceCrit : 0
     const condCrit = magic && target && target.mgPrimer === 'conductive' && (target.mgPrimerTurns ?? 0) > 0 ? S2N.orbCrit(target.mgPrimerLv ?? 0) : 0
     const chargeCrit = (magic || this.isProcHit()) && this.st.lightChargeLv > 0 && this.lightChargeStacks > 0 ? this.lightChargeStacks * (0.02 + this.st.lightChargeLv * 0.01) : 0
-    if (this.isProcHit()) return Math.min(spellCap, this.st.spellCrit + burnBonus + iceBonus + condCrit + chargeCrit)
+    const baseProcCrit = this.st.mgSpellblade > 0 ? Math.max(this.st.spellCrit, this.st.skillCrit) : this.st.spellCrit
+    if (this.isProcHit()) return Math.min(spellCap, baseProcCrit + burnBonus + iceBonus + condCrit + chargeCrit + (this.reacting ? this.pfGrandResCrit : 0))
     if (this.isSkillHit()) {
       const skillCrit = this.st.skillCrit + this.kitSkillCritAdd + (this.inShroud() ? S2N.smokeSkillCrit : 0) + (this.src === 'ult' && !magic && this.job.id === 'thief' ? thiefUltCritAdd(this.st) : 0) // P2'b Shroud · P2'c thief_u1 / th_t3a Ult-only skillCrit (still under C.skillCrit)
       if (skillCrit <= 0) return 0 // Q 2026-11-19: any skill (physical or magic) needs skillCrit to crit at all (spellCrit / talent / buff bonuses ride on top of it)
@@ -4092,6 +4198,7 @@ export class BattleScene extends Phaser.Scene {
     } finally {
       this.src = prev
       this.skillSlot = prevSlot
+      this.mgArchmageFlat = 0
       const h = this.skillHits; this.skillHits = null
       const v = this.spellVamp(); this.castVamp = 0
       if (v > 0 && h.dmg > 0 && this.hp > 0) this.heal(h.dmg * v * (h.mons.size > 1 ? SPELL_VAMP.aoe : 1) * (this.berserking() ? 2 : 1), true)
@@ -4479,16 +4586,19 @@ export class BattleScene extends Phaser.Scene {
     if (this.s2Cd > 0) { this.s2Cd--; return }
     if (this.asuraExhaust > 0) return
     if (!mayCast(!this.autoUlt, this.book.s2)) return // v86: manual mode waits for the booking
-    if (this.res < k.cost) return
-    if (this.smashQueued && this.smashCdLeft <= 0 && this.res - k.cost < this.ultCost()) return // keep Mana for the booked ult
+    const s2Ov = archmageOverload(this.job.resource === 'mana' && this.st.mgArchmage > 0, k.cost)
+    if (this.res < s2Ov.cost) return
+    if (this.smashQueued && this.smashCdLeft <= 0 && this.res - s2Ov.cost < this.ultCost()) return // keep Mana for the booked ult
     if (k.id === 'cl_renew' && B.renew > 0) return // M4: renew also hits now, so it casts at full HP too
     if (k.id === 'sw_guard' && B.guard > 0) return
     if (k.id === 'cl_bless' && B.bless > 0) return
-    this.spendRes(k.cost)
+    this.spendRes(s2Ov.cost)
     this.s2Cd = s2Cooldown(k, this.st)
     this.s2Count++
     this.book.s2 = false; this.popSkill('s2')
-    await this.asSkill(() => this.castSkill2(k), 'skill', 's2')
+    this.mgArchmageFlat = s2Ov.flatBonus
+    const s2El = k.id === 'mg_cinder' ? 'fire' : k.id === 'mg_orb' ? 'lightning' : k.id === 'mg_frostbomb' ? 'ice' : null
+    await this.asSkill(() => (s2El ? this.withEquil(s2El, () => this.castSkill2(k)) : this.castSkill2(k)), 'skill', 's2')
   }
 
   private async castSkill2(k: Skill2Def) {
@@ -4533,10 +4643,9 @@ export class BattleScene extends Phaser.Scene {
       case 'mg_cinder': {
         const hasBoss = this.alive().some((x) => x.def.ai === 'boss' || !!x.def.mini)
         const tgts = this.front().slice(0, hasBoss ? 3 : 2)
-        playPfx(this, 'fireTornado', 700, GROUND, { scale: 1.25, speed: 1.5 })
         this.burst(680, GROUND - 20, 0xff8c42, 24, 240)
         for (const m of tgts) {
-          playPfx(this, 'fireball', m.spr.x, m.spr.y - m.spr.displayHeight * 0.4, { scale: 1.15, speed: 1.6 })
+          cinderPillarFx(this, m.spr.x, GROUND)
           this.strike(m, S2N.cinderMul(lv), true, '#ff8c42')
           if (m.dead) continue
           m.burnStacks = Math.min(this.burnMax(), m.burnStacks + S2N.cinderBurn)
@@ -4565,22 +4674,22 @@ export class BattleScene extends Phaser.Scene {
         for (let i = 0; i < S2N.orbHits; i++) {
           if (!t || t.dead) { t = pickOrb(); if (!t) break }
           const m = t
-          playPfx(this, 'zapBolt', m.spr.x, GROUND, { scale: 1.15, speed: 1.7, flip: i % 2 === 1 })
+          orbZapFx(this, 640, GROUND - 155, m.spr)
           this.withLightning(() => this.strike(m, S2N.orbMul(lv), true, '#ffe94a'))
           if (!m.dead) this.applyMagePrimer(m, 'conductive', lv)
           await this.wait(70)
         }
         if (star) {
           this.mgOrbTurns = S2N.orbStarTurns
+          this.mgOrbFx?.stop(); this.mgOrbFx = lightningOrbLoop(this, 640, GROUND - 155)
           this.floatText(HERO_X, GROUND - 155, `🌀 พายุประจุ ${S2N.orbStarTurns} เทิร์น`, '#ffe94a')
         }
         break
       }
       case 'mg_frostbomb': {
-        playPfx(this, 'frostNova', 700, GROUND, { scale: 1.3, speed: 1.4 })
+        frostBombFx(this, 700, GROUND, false)
         this.burst(700, GROUND - 20, 0x9fe3ff, 30, 300)
         for (const m of this.alive()) {
-          playPfx(this, 'iceSpikes', m.spr.x, GROUND, { scale: 1.1, speed: 1.6 })
           this.strike(m, S2N.frostMul(lv), true, '#9fe3ff')
           if (m.dead) continue
           m.chill = Math.max(m.chill, S2N.frostChill)
@@ -4592,6 +4701,7 @@ export class BattleScene extends Phaser.Scene {
         this.floatText(HERO_X, GROUND - 140, '🧘 Steady Cast!', '#9fe3ff')
         if (star) {
           this.mgFrostBomb = true
+          this.mgFrostCoreFx?.stop(); this.mgFrostCoreFx = frostCoreLoop(this, 700, GROUND - 65)
           this.floatText(700, GROUND - 140, '💎 ผลึกหน่วงเวลา!', '#9fe3ff')
         }
         await this.wait(BATTLE.stepMs * 0.3)
@@ -4667,7 +4777,7 @@ export class BattleScene extends Phaser.Scene {
         }
         break
       case 'mage':
-        await this.mageArcaneS1(pow + this.auraNow)
+        await this.withEquil('arcane', () => this.mageArcaneS1(pow + this.auraNow))
         break
       case 'cleric':
         if (this.hp < this.st.maxHp * (KIT.clericHealBelow - this.st.healAt)) { this.skillHeal(this.st.matk * CLERIC_KIT.heal * pow); playPfx(this, 'healRing', HERO_X, GROUND, { scale: 1, speed: 1.6 }) }
@@ -4715,7 +4825,7 @@ export class BattleScene extends Phaser.Scene {
     this.dotIcon(m)
     if (this.st.j3Pf > 0) {
       const el: ProfMark = primer === 'ember' ? 'fire' : primer === 'conductive' ? 'lightning' : 'ice'
-      this.profApply(m, el)
+      this.profApply(m, el, this.st.mgAlchemist > 0 ? 2 : 1)
     }
   }
   /** Free lightning zap when mg_orb ★ hovering orb is active. */
@@ -4723,7 +4833,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.mgOrbTurns <= 0 || this.hp <= 0 || !this.alive().length) return
     const t = this.bossTarget() ?? this.alive().find((x) => x.charging) ?? this.front()[0]
     if (!t) return
-    playPfx(this, 'zapBolt', t.spr.x, GROUND, { scale: 1.05, speed: 1.8 })
+    orbZapFx(this, 640, GROUND - 155, t.spr)
     this.withLightning(() => this.withSrc('other', () => this.strike(t, S2N.orbStarZapMul, true, '#ffe94a')))
   }
   /** Sage Auto Spell inheritance of Mage Skill 1 Branch A / Branch B (§3.4). */
@@ -4771,8 +4881,9 @@ export class BattleScene extends Phaser.Scene {
     const pickPriority = () => this.bossTarget() ?? this.alive().find((x) => x.charging) ?? this.front()[0]
     const hitMons = new Set<Mon>()
     let lastTarget: Mon | undefined
-    const boltColor = this.st.mgS1Starfall > 0 ? 0xffd27a : this.st.mgS1Mana > 0 ? 0x4ee2c0 : 0xb48aff
+    const tone = this.st.mgS1Starfall > 0 ? 'starfall' : this.st.mgS1Mana > 0 ? 'siphon' : 'base'
     const txtColor = this.st.mgS1Starfall > 0 ? '#ffd27a' : this.st.mgS1Mana > 0 ? '#4ee2c0' : '#c9a8ff'
+    if (this.st.mgS1Starfall > 0) starfallBarrageFx(this, this.alive().map((m) => m.spr))
     for (let b = 0; b < bolts; b++) {
       const live = this.alive()
       if (!live.length) break
@@ -4780,13 +4891,16 @@ export class BattleScene extends Phaser.Scene {
       if (!t) break
       lastTarget = t
       const debuffMul = 1 + mageS1DebuffAmp(this.st, this.mageDebuffKinds(t))
-      await this.shoot(t, boltColor, () => {
+      await arcaneBarrageFx(this, HERO_X + 26, GROUND - 46, t.spr, tone, b)
+      if (this.hp <= 0 || t.dead) continue
+      {
         const dmg = this.strike(t, baseMul * debuffMul, true, txtColor)
-        if (dmg <= 0) return
+        if (dmg <= 0) continue
         hitMons.add(t)
         if (this.st.mgS1Mana > 0) {
           const vip = t.def.ai === 'boss' || t.charging
           this.gainRes(this.st.mgS1Mana * (vip ? 1 + MAGE_S1.manaBossBonus : 1))
+          siphonTetherFx(this, [t.spr], HERO_X, GROUND, false)
         }
         if (!t.dead && (this.st.mgHex > 0 || this.st.mgShred > 0)) {
           if (this.st.mgHex > 0) { t.weakPct = Math.max(t.weakTurns > 0 ? t.weakPct : 0, this.st.mgHex); t.weakTurns = Math.max(t.weakTurns, MAGE_PASSIVE.hex.turns) }
@@ -4823,7 +4937,7 @@ export class BattleScene extends Phaser.Scene {
             this.withSrc('other', () => this.strike(o, MAGE_S1.starfallShockMul, true, '#ffd27a'))
           }
         }
-      })
+      }
     }
     if (this.st.mgS1CastPush > 0) {
       const push = Math.round(this.st.mgS1CastPush)
@@ -4837,9 +4951,10 @@ export class BattleScene extends Phaser.Scene {
       const manaGain = targets.length * MAGE_S1.snakeManaPerMon
       const overflow = Math.max(0, this.res + manaGain - this.resMax())
       this.gainRes(manaGain)
-      if (overflow > 0) this.addShield(overflow, true)
+      if (overflow > 0 && this.st.j3PfSoulChange <= 0) this.addShield(overflow, true)
       const bonusRaw = mageS1SnakeBonusDmg(this.resMax(), lastTarget ? this.mageDebuffKinds(lastTarget) : 0)
       const bonusMul = bonusRaw / Math.max(1, magicPower(this.st))
+      siphonTetherFx(this, targets.map((o) => o.spr), HERO_X, GROUND, true)
       this.floatText(HERO_X, GROUND - 150, `🐍 +${manaGain} MP`, '#4ee2c0')
       for (const o of targets) this.withSrc('other', () => this.strike(o, bonusMul, true, '#4ee2c0'))
     }
@@ -4855,7 +4970,7 @@ export class BattleScene extends Phaser.Scene {
     const pow = 1 + this.st.ultPow // skill web: Ult +power node
     const hitPow = pow * (1 + this.st.ultAmp + this.auraNow) // run pick บดกระดูก (+ Mage 🔮 ออร่าเวท): damage only, shields/heals stay
     await this.skillName(this.job.ult)
-    if (this.job.id === 'mage' && !this.j2) { this.charge({ kind: 'ult', pow: pow * MAGE_CAST.ultMul, hit: hitPow * MAGE_CAST.ultMul, paid: this.ultCost() }, this.res + this.ultCost()); return } // v78: the element ult chants 1 turn
+    if (this.job.id === 'mage' && !this.j2) { this.charge({ kind: 'ult', pow: pow * MAGE_CAST.ultMul, hit: hitPow * MAGE_CAST.ultMul, paid: this.ultCost(), archmageBonus: this.mgArchmageFlat }, this.res + this.ultCost()); return } // v78: the element ult chants 1 turn
     if (this.job.id !== 'thief') sfx.slam()
     await this.ultNow(pow, hitPow)
     this.ultWebAfter()
@@ -5146,8 +5261,10 @@ export class BattleScene extends Phaser.Scene {
         const el = this.element
         const amp = 1 + this.st.mgUltAmp + (el === 'lightning' ? this.st.mgLightAmp : el === 'fire' ? this.st.mgFireAmp : this.st.mgIceAmp)
         const dc = this.st.mgDoubleCast > 0 ? this.st.mgDoubleCast : 1 // talent ร่ายคู่
-        await this.mageUlt(el, hitPow * amp * dc, pow * amp * dc) // v78 fix: damage on hitPow (ultAmp / บดกระดูก), barrier stays on pow
-        if (this.st.mgDoubleCast > 0) await this.mageUlt(el, hitPow * amp * dc, 0)
+        await this.withEquil(el, async () => {
+          await this.mageUlt(el, hitPow * amp * dc, pow * amp * dc) // v78 fix: damage on hitPow (ultAmp / บดกระดูก), barrier stays on pow
+          if (this.st.mgDoubleCast > 0) await this.mageUlt(el, hitPow * amp * dc, 0)
+        })
         if (this.st.mgUltMana > 0) this.res = Math.min(this.resMax(), this.res + this.st.mgUltMana)
         if (this.st.elemWheel > 0) this.wheelElement(el) // talent วงล้อธาตุ
         break
@@ -5421,7 +5538,7 @@ export class BattleScene extends Phaser.Scene {
     if (el !== 'fire' && el !== 'lightning' && el !== 'ice') return { fusions, barrierAdd }
     for (const m of targets) {
       if (m.dead || !m.mgPrimer || (m.mgPrimerTurns ?? 0) <= 0) continue
-      const res = resolveMageFusion(m.mgPrimer, el)
+      const res = resolveMageFusion(m.mgPrimer, el, { fusionAmp: this.st.mgFusionAmp, noMono: this.st.mgNoMono > 0 })
       if (!res) continue
       fusions.set(m, res)
       if (res.id === 'tempest_overcharge') {
@@ -5456,6 +5573,7 @@ export class BattleScene extends Phaser.Scene {
       if (!shown.has(res.id)) {
         shown.add(res.id)
         this.callout(`${res.icon} ${res.name}!`, W / 2, 195, res.color)
+        fusionBurstFx(this, m.spr.x, GROUND, res.id)
       }
       if (res.id === 'overload') overloadRes = res
       else if (res.id === 'superconduct') superconductRes = res
@@ -5505,8 +5623,8 @@ export class BattleScene extends Phaser.Scene {
   /** `pow` = damage power (with ultAmp) · `bpow` = barrier power (0 = no barrier). */
   private async mageUlt(el: Element, pow: number, bpow: number) {
     const live = this.front()
-    const col = el === 'lightning' ? 0xbfe6ff : el === 'fire' ? 0xff8c42 : el === 'ice' ? 0x9fe3ff : 0xc9a8ff
-    const txt = el === 'lightning' ? '#bfe6ff' : el === 'fire' ? '#ff8c42' : el === 'ice' ? '#9fe3ff' : '#c9a8ff'
+    const col = el === 'lightning' ? 0xbfe6ff : el === 'fire' ? 0xff8c42 : 0x9fe3ff
+    const txt = el === 'lightning' ? '#bfe6ff' : el === 'fire' ? '#ff8c42' : '#9fe3ff'
     this.floatText(HERO_X, GROUND - 150, `${ELEMENTS[el].icon} ${ELEMENTS[el].name}`, txt)
     const { fusions, barrierAdd } = this.beginMageFusion(el, live)
     try {
@@ -5518,13 +5636,8 @@ export class BattleScene extends Phaser.Scene {
         const orb = this.add.circle(W - 60, 40, 30, col).setDepth(9000)
         await this.tween({ targets: orb, x: 700, y: GROUND - 30, duration: 380, ease: 'Quad.easeIn' })
         orb.destroy()
-      } else if (el === 'ice') {
-        playPfx(this, 'frostNova', 700, GROUND, { scale: 1.5, speed: 1.3 })
-        const orb = this.add.circle(W - 60, 40, 30, col).setDepth(9000)
-        await this.tween({ targets: orb, x: 700, y: GROUND - 30, duration: 380, ease: 'Quad.easeIn' })
-        orb.destroy()
       } else {
-        playPfx(this, 'starFall', 700, GROUND, { scale: 1.5, speed: 1.3 })
+        playPfx(this, 'frostNova', 700, GROUND, { scale: 1.5, speed: 1.3 })
         const orb = this.add.circle(W - 60, 40, 30, col).setDepth(9000)
         await this.tween({ targets: orb, x: 700, y: GROUND - 30, duration: 380, ease: 'Quad.easeIn' })
         orb.destroy()
@@ -5541,15 +5654,12 @@ export class BattleScene extends Phaser.Scene {
           const bMul = fus?.burnStackMul ?? 1
           if (!m.dead && this.relic === 'hellfire') { m.hell += (KIT.mageFireStacks + this.st.mgFireStack) * bMul; this.dotIcon(m) } // Hellfire: no cap, never expires
           else if (!m.dead) { m.burnStacks = Math.min(this.burnMax(), m.burnStacks + (KIT.mageFireStacks + this.st.mgFireStack) * bMul); m.burnStackTurns = Math.max(3, fus?.refreshBurnTurns ?? 0); this.dotIcon(m); if (fus?.id === 'inferno_overcharge') this.tryAblazeDetonate(m) }
-        } else if (el === 'ice') {
+        } else {
           playPfx(this, 'iceLance', m.spr.x, m.spr.y - m.spr.displayHeight * 0.4, { scale: 1.3, speed: 1.5 })
           this.strike(m, KIT.mageIce * pow, true, txt)
           if (m.dead) continue
           if (m.chill > 0 && m.def.ai !== 'boss') { m.frozen = true; froze = true; this.floatText(m.spr.x, m.spr.y - m.spr.displayHeight - 20, 'แช่แข็ง!', '#9fe3ff') }
           m.chill = KIT.mageIceChill + this.st.chillPlus; m.gauge -= 25; if (!m.charging) m.spr.setTint(0x9fe3ff); this.dotIcon(m)
-        } else {
-          playPfx(this, 'arcaneBeam', m.spr.x - 30, GROUND, { scale: 1.2, speed: 1.6 })
-          this.strike(m, KIT.mageFire * pow, true, txt)
         }
       }
       if (froze && this.st.shatter > 0) { // tree ice ★ "ผลึกแตก"
@@ -5630,7 +5740,9 @@ export class BattleScene extends Phaser.Scene {
   /** RO-style crit: physical only, uses max ATK (no low roll) x critMul (base 1.4 + crit-damage bonuses). Caller still applies DEF on a crit (Q 2026-11-19). */
   private roll(mul = 1, magic = false, crit = Math.random() < this.critRateFor(magic, 0), critDmgAdd = 0) { // crit split: CRIT_RULES via critRateFor
     const hb = hitBase(this.st, magic) // data/skill-math.ts: the one place the hit base (and the coming 70/30 magic rule) lives
-    const base = (crit ? hb.hi : Phaser.Math.FloatBetween(hb.lo, hb.hi)) * (this.berserking() ? 1.4 : 1) * this.atkMul()
+    const recognized = magic && this.hwAmp > 0 && (this.st.mgSingularity > 0 || (this.st.j3HwMaxRoll > 0 && Math.random() < this.st.j3HwMaxRoll))
+    const rawRoll = recognized ? hb.hi * KIT3.highwizard.recognizedRollMul : crit ? hb.hi : Phaser.Math.FloatBetween(hb.lo, hb.hi)
+    const base = rawRoll * (this.berserking() ? 1.4 : 1) * this.atkMul()
     return { dmg: Math.max(1, Math.round(base * mul * (crit ? scaleCritMul(this.st.critMul + critDmgAdd + (this.buf.hawk > 0 && this.st.s2Star ? S2N.hawkCritDmg : 0) + (this.zenTurns > 0 ? FOCUS_RULES.zenCritDmg : 0), this.critPow()) : 1))), crit } // Skill 2 ★ เล็งจุดตาย · v78 Zen · Skyhunter / Falcon Crit
   }
 
@@ -6466,15 +6578,27 @@ export class BattleScene extends Phaser.Scene {
       if (this.st.thorns > 0 && src && !src.dead) this.damageMon(src, Math.max(1, Math.round(absorbed * this.st.thorns)), false, '#9fe3ff', true) // tree: "โล่หนาม"
       if (n <= 0) return true
     }
+    let barrierBroke = false
     if (this.job.id === 'mage' && this.job.resource === 'mana' && this.res > 0 && n > 0) { // Passive 🐍 Mana Barrier (Medusa style)
-      const bp = mageBarrierParams(this.st.mgBarrierRank, this.heroWis)
-      const soak = mageBarrierSoak(n, this.res, this.resMax(), bp.absorbPct, bp.dmgPerMana, bp.floorPct)
+      const bp = mageBarrierParams(this.st.mgBarrierRank, this.heroWis, this.st.mgMedusaKeystone > 0, this.st.mgBarrierAbsorbAdd, this.st.mgBarrierEffAdd + this.st.j3HwAegis)
+      const chargeMul = this.st.j3Hw > 0 && this.casts.length > 0 ? KIT3.highwizard.chargeBarrierEffMul : 1
+      const soak = mageBarrierSoak(n, this.res, this.resMax(), bp.absorbPct, bp.dmgPerMana * chargeMul, bp.floorPct)
       if (soak.manaSpent > 0 || soak.absorbed > 0) {
         this.res = Math.max(0, this.res - soak.manaSpent)
         n = soak.remDmg
+        barrierBroke = soak.broke
+        if (this.st.j3HwAegis > 0 && soak.absorbed > 0) {
+          const P = KIT3.highwizard
+          this.hwAegisAmp = Math.min(P.aegisAmpMax, this.hwAegisAmp + (soak.absorbed / Math.max(1, this.st.maxHp)) * P.aegisAmpPerDmgPct)
+        }
+        manaBarrierRippleFx(this, HERO_X, GROUND, soak.broke)
+        this.syncMageBarrierFx()
         this.floatText(HERO_X, GROUND - 110, `🐍 -${soak.manaSpent} MP (กัน ${Math.round(soak.absorbed)})`, '#4ee2c0')
         if (soak.broke) this.floatText(HERO_X, GROUND - 135, '🐍 ปราการแตะพื้น!', '#ff9a7a')
-        if (n <= 0) return true
+        if (n <= 0) {
+          if (barrierBroke) this.checkHwImprison(true)
+          return true
+        }
       }
     }
     if (this.st.j2Martyr > 0 && !this.martyrUsed && this.hp - n <= 0 && this.hp > 1) { // Crusader ★ ผู้พลีชีพ
@@ -6495,6 +6619,7 @@ export class BattleScene extends Phaser.Scene {
     this.hp = Math.max(floor, this.hp - n)
     this.hitLost = hpBefore - this.hp
     if (this.hp > 0) this.lowHpCheck()
+    this.checkHwImprison(barrierBroke)
     if (this.st.mgEmergency > 0 && !this.emergencyUsed && this.hp > 0 && this.hp < this.st.maxHp * 0.3) { // mage talent มานาฉุกเฉิน
       this.emergencyUsed = true; this.res = this.resMax()
       if (this.st.mgEmergency >= 2) this.addShield(this.st.matk * 2, true)
@@ -6514,7 +6639,7 @@ export class BattleScene extends Phaser.Scene {
     sfx.hurt()
     this.heroRig.flashFill(0xff6060, 90)
     this.tweens.add({ targets: this.heroSpr, x: HERO_X - 14, duration: 70, yoyo: true })
-    if (this.hp <= 0) { sfx.die(); this.heroRig.setKnockedOut(true); this.tweens.add({ targets: this.heroSpr, angle: -90, alpha: 0.6, duration: 400 }) }
+    if (this.hp <= 0) { this.clearMageVfxLoops(); sfx.die(); this.heroRig.setKnockedOut(true); this.tweens.add({ targets: this.heroSpr, angle: -90, alpha: 0.6, duration: 400 }) }
     return true
   }
 
@@ -6748,6 +6873,7 @@ export class BattleScene extends Phaser.Scene {
       * (this.st.j2HaymakerStar > 0 && this.monkGrit > 0 ? 1 - KIT2.monk.haymakerDr : 1) // Monk ★ หมัดพิพากษา Sett DR while holding Grit
       * (this.st.j3Wl > 0 ? 1 + KIT3.warlord.carnageTaken : 1) // 🪓 Warlord Aspect of Carnage (+10% damage taken)
       * (this.buf.blood > 0 ? 1 + S2N.bloodTaken : 1)
+      * (this.hwImprisonTurns > 0 ? 1 - KIT3.highwizard.imprisonDr : 1)
       * swordTakenMul(this.st.swIronDr, this.st.swCleaveTaken) // PoE Passive Swordsman: Iron Fortress DR & Cleavestorm vulnerability
   }
   /** First drop under 30% HP this fight (lowHp cards), and 🌈 เงาปีศาจ under 50%. */
@@ -7566,6 +7692,7 @@ export class BattleScene extends Phaser.Scene {
     this.hp = Math.max(floor, this.hp - n) // v85: a poison / burn tick never breaks a chant
     this.logLoss(`${icon} DoT`, hp0) // v120 combat log (before a revive can lift HP back)
     if (this.hp > 0) this.lowHpCheck()
+    this.checkHwImprison(false)
     this.minHpPct = Math.min(this.minHpPct, this.hp / this.st.maxHp)
     this.damageNumber(HERO_X, GROUND - 70, n, false, color)
     this.floatText(HERO_X - 30, GROUND - 120, icon, color)
