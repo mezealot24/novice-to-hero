@@ -136,6 +136,7 @@ export const SKILL_LAYOUT: Record<SkillClass, ClassLayout> = {
       s2('mg_frostbomb', ...lin('frostMul', 'ระเบิดผลึก × Pm'), ...lin('frostExp', '❄️ Exposure รับเวท +'), sk('s2n.frostPush', 'ผลักเกจบอส', COEF)),
     ],
     tree: [
+      kit('ultReserveTurns', '🔷 ออโต้: เก็บ Mana ให้ Ult ล่วงหน้า (เทิร์น · ทุกอาชีพ)'),
       kit('mageBarrier.absorb', '🐍 ปราการมานา: ดูดซับ (% ดาเมจ ทุก Rank)'),
       kit('mageBarrier.baseEff', '🐍 ปราการมานา: ประสิทธิภาพพื้นฐาน (Dmg/Mana)'),
       kit('mageBarrier.effPerRank', '🐍 ปราการมานา: ประสิทธิภาพเพิ่มต่อ Rank'),

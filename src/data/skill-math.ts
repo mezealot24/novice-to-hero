@@ -343,6 +343,7 @@ export const KIT = {
   thiefLuckyPoison: 2, // Lucky Reprisal Notable: poison stacks Mobster applies on LUCKY! dodge
   // PoE Passive Tree Phase 2 (Swordsman-Line Constellation, data/passives/swordsman.ts)
   swordS1CdCut: 2, // Judgment Keystone: ดาบสยบมนตร์ cooldown cut (turns)
+  ultReserveTurns: 1, // Q 2026-12-04: auto mode keeps Mana for the ult this many hero turns before it is off cooldown (S1/S2/S3 wait, basic attack instead)
   swordS3BreakTurns: 2, // Armor Breaker Notable: Armor Break turns applied by Skill 1 & Skill 3
   swordIronDr: 0.15, // Iron Fortress Keystone: multiplicative incoming damage reduction
   swordIronAspdCut: 0.15, // Iron Fortress Keystone downside: ASPD multiplier cut
