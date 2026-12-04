@@ -4,6 +4,7 @@ import Phaser from 'phaser'
 import {
   ARCANE_VIOLET,
   CINDER_FIRE,
+  HEX_PLUM,
   FROST_CRYSTAL,
   ORB_VOLT,
   OVERLOAD_PLASMA,
@@ -31,9 +32,14 @@ export interface MageLoopHandle {
 
 export const MAGE_FX = {
   barrier: { scale: 1.5, speed: 1.5, depth: 9002, yOff: -46, loopAlpha: 0.55 },
-  bolt: { scale: 1.4, speed: 1.3, depth: 9004, flyMs: 135, chest: 0.45 },
-  siphon: { depth: 9005, orbSpeedMs: 170 },
-  starfall: { depth: 9006, dimAlpha: 0.38, dimFadeMs: 140, dimDepth: -50, dropMs: 165 },
+  // ✨ ศรมนต์: sigil at the staff, a magic missile that weaves along a curved path (arcs alternate per bolt), a rune burst on impact
+  bolt: { scale: 1.9, speed: 1.3, depth: 9004, flyMs: 200, chest: 0.45, arcs: [-34, 24, -16], weave: 7, sigilScale: 1.6, burstScale: 1.8 },
+  siphon: { depth: 9005, orbSpeedMs: 170, scale: 1.1, snakeScale: 1.5, arc: -28, popScale: 0.8, snakeSigil: 2.2 },
+  fork: { scale: 1.3, flyMs: 140, arc: -22, burstScale: 1.1 }, // ✴️ ศรแตกแขนง splinter to the next monster
+  flux: { scale: 1.5, speed: 1.6, otherScale: 1.2, otherDelayMs: 110 }, // 🌀 Flux detonation (lib mana-burst)
+  hex: { scale: 1.25 }, // 🕯️ มนต์ถดถอย curse sigil on the target
+  tempo: { scale: 2.6, yOff: -40 }, // ⏩ จังหวะเวท full charge: big gold sigil at the Mage
+  starfall: { depth: 9006, dimAlpha: 0.38, dimFadeMs: 140, dimDepth: -50, dropMs: 165, burstScale: 1.5, shockScale: 1.15, shockMs: 150 },
   cinder: { scale: 1.55, speed: 1.45, depth: 9003 },
   orbLoop: { scale: 1.45, speed: 1.25, depth: 9005, bobPx: 7 },
   orbZap: { scale: 1.15, speed: 1.75, depth: 9005 },
@@ -85,8 +91,58 @@ export function manaBarrierLoop(scene: Phaser.Scene, heroX: number, groundY: num
   return makeLoopHandle(scene, spr)
 }
 
-/** ✨ ศรมนต์ projectile flight from staff tip to target chest; resolves on impact. */
-export function arcaneBarrageFx(
+export interface MissileFlight {
+  scale: number
+  speed: number
+  depth: number
+  flyMs: number
+  arc: number // px the curve bows off the straight line (negative = up)
+  weave?: number // px it wriggles across the curve, dying out at both ends
+  side?: 1 | -1
+}
+
+/** Flies one ✨ magic missile (arcaneBolt) from (fromX, fromY) to (tx, ty) on a bowed, weaving path; resolves on arrival. */
+export function flyMissile(scene: Phaser.Scene, fromX: number, fromY: number, tx: number, ty: number, palette: Palette, f: MissileFlight): Promise<void> {
+  const spr = loopPfx(scene, 'arcaneBolt', fromX, fromY, { scale: f.scale, speed: f.speed, depth: f.depth, palette })
+  if (!spr) return Promise.resolve()
+  // quadratic Bezier (the control point sits off the midpoint, so each missile swoops in on its own arc)
+  // plus a weave across it that dies out at both ends: the missile wriggles as it homes in
+  const cx = (fromX + tx) / 2, cy = (fromY + ty) / 2 + f.arc
+  const len = Math.hypot(tx - fromX, ty - fromY) || 1, nx = -(ty - fromY) / len, ny = (tx - fromX) / len
+  const weave = (f.weave ?? 0) * (f.side ?? 1)
+  const at = (u: number) => {
+    const v = 1 - u, wv = Math.sin(u * Math.PI * 2) * Math.sin(u * Math.PI) * weave
+    return { x: v * v * fromX + 2 * v * u * cx + u * u * tx + nx * wv, y: v * v * fromY + 2 * v * u * cy + u * u * ty + ny * wv }
+  }
+  const aim = (u: number) => {
+    const a = at(Math.max(0, u - 0.02)), b = at(Math.min(1, u + 0.02))
+    return Math.atan2(b.y - a.y, b.x - a.x)
+  }
+  spr.setRotation(aim(0))
+  const path = { u: 0 }
+  return new Promise((resolve) => {
+    scene.tweens.add({
+      targets: path,
+      u: 1,
+      duration: f.flyMs,
+      ease: 'Sine.easeIn',
+      onUpdate: () => {
+        if (!spr.active) return
+        const p = at(path.u)
+        spr.setPosition(p.x, p.y).setRotation(aim(path.u))
+      },
+      onComplete: () => {
+        if (spr.active) spr.destroy()
+        resolve()
+      },
+    })
+  })
+}
+
+const tonePalette = (tone: 'base' | 'siphon' | 'starfall'): Palette => (tone === 'starfall' ? STARFALL_GOLD : tone === 'siphon' ? SIPHON_EMERALD : ARCANE_VIOLET)
+
+/** ✨ ศรมนต์: an arcane sigil flares at the staff tip, a magic missile weaves to the target chest, a rune burst on impact; resolves on impact. */
+export async function arcaneBarrageFx(
   scene: Phaser.Scene,
   fromX: number,
   fromY: number,
@@ -95,44 +151,47 @@ export function arcaneBarrageFx(
   idx = 0,
 ): Promise<void> {
   const c = MAGE_FX.bolt
-  const palette: Palette = tone === 'starfall' ? STARFALL_GOLD : tone === 'siphon' ? SIPHON_EMERALD : ARCANE_VIOLET
+  const palette = tonePalette(tone)
   const tx = target.x
   const ty = targetChestY(target) + ((idx % 3) - 1) * 8
-  const ang = Math.atan2(ty - fromY, tx - fromX)
-  const spr = loopPfx(scene, 'arcaneBolt', fromX, fromY, {
-    scale: c.scale,
-    speed: c.speed,
-    depth: c.depth,
-    palette,
+  playPfx(scene, 'arcaneSigil', fromX, fromY, { scale: c.sigilScale, speed: c.speed, depth: c.depth, palette })
+  await flyMissile(scene, fromX, fromY, tx, ty, palette, {
+    scale: c.scale, speed: c.speed, depth: c.depth, flyMs: c.flyMs, arc: c.arcs[idx % c.arcs.length], weave: c.weave, side: idx % 2 ? -1 : 1,
   })
-  if (!spr) return Promise.resolve()
-  spr.setRotation(ang)
-  return new Promise((resolve) => {
-    scene.tweens.add({
-      targets: spr,
-      x: tx,
-      y: ty,
-      duration: c.flyMs,
-      ease: 'Quad.easeOut',
-      onComplete: () => {
-        if (spr.active) spr.destroy()
-        const ringCol = tone === 'starfall' ? 0xf2b84b : tone === 'siphon' ? 0x4ee2c0 : 0xb48aff
-        const pop = scene.add.circle(tx, ty, 7, ringCol, 0.7).setDepth(c.depth)
-        scene.tweens.add({
-          targets: pop,
-          scale: 2.2,
-          alpha: 0,
-          duration: 140,
-          ease: 'Quad.easeOut',
-          onComplete: () => pop.destroy(),
-        })
-        resolve()
-      },
-    })
+  playPfx(scene, 'arcaneBurst', tx, ty, { scale: c.burstScale, speed: c.speed, depth: c.depth, palette })
+}
+
+/** ✴️ ศรแตกแขนง: a smaller missile splinters off the struck monster into the next one and pops there. Decoration only. */
+export function arcaneForkFx(scene: Phaser.Scene, from: MageVfxTarget, to: MageVfxTarget, tone: 'base' | 'siphon' | 'starfall' = 'base') {
+  const c = MAGE_FX.fork, b = MAGE_FX.bolt, palette = tonePalette(tone)
+  const fx = from.x, fy = targetChestY(from), tx = to.x, ty = targetChestY(to)
+  void flyMissile(scene, fx, fy, tx, ty, palette, { scale: c.scale, speed: b.speed, depth: b.depth, flyMs: c.flyMs, arc: c.arc }).then(() => {
+    playPfx(scene, 'arcaneBurst', tx, ty, { scale: c.burstScale, speed: b.speed, depth: b.depth, palette })
   })
 }
 
-/** 🐍 Soul Siphon Tether: emerald-teal energy motes returning from struck monsters to the Mage. */
+/** 🌀 คลื่น Flux: the lib's mana burst erupts at the Flux-marked monster, the others pop a rune burst a beat later. */
+export function fluxBurstFx(scene: Phaser.Scene, origin: MageVfxTarget, others: MageVfxTarget[]) {
+  const c = MAGE_FX.flux, b = MAGE_FX.bolt
+  playPfx(scene, 'manaBurst', origin.x, origin.y, { scale: c.scale, speed: c.speed, depth: b.depth + 1 })
+  others.forEach((o) => {
+    if (o === origin) return
+    scene.time.delayedCall(c.otherDelayMs, () => playPfx(scene, 'arcaneBurst', o.x, targetChestY(o), { scale: c.otherScale, speed: b.speed, depth: b.depth }))
+  })
+}
+
+/** 🕯️ มนต์ถดถอย: a plum curse sigil snaps open on the monster's chest when Hex / Shred lands. */
+export function hexSigilFx(scene: Phaser.Scene, target: MageVfxTarget) {
+  playPfx(scene, 'arcaneSigil', target.x, targetChestY(target), { scale: MAGE_FX.hex.scale, speed: MAGE_FX.bolt.speed, depth: MAGE_FX.bolt.depth + 1, palette: HEX_PLUM })
+}
+
+/** ⏩ จังหวะเวท full charge: a big gold sigil flares round the Mage before the empowered barrage. */
+export function tempoSigilFx(scene: Phaser.Scene, heroX: number, groundY: number) {
+  const c = MAGE_FX.tempo
+  playPfx(scene, 'arcaneSigil', heroX, groundY + c.yOff, { scale: c.scale, speed: 1.1, depth: MAGE_FX.bolt.depth, palette: STARFALL_GOLD })
+}
+
+/** 💧 สูบมานา / 🐍 งูเวท: emerald soul missiles fly back from the struck monsters into the Mage (the serpent ★ adds a sigil). */
 export function siphonTetherFx(
   scene: Phaser.Scene,
   targets: MageVfxTarget[],
@@ -141,33 +200,23 @@ export function siphonTetherFx(
   isSnake = false,
 ) {
   if (!targets.length) return
-  const c = MAGE_FX.siphon
+  const c = MAGE_FX.siphon, b = MAGE_FX.bolt
   const destX = heroX
   const destY = groundY + MAGE_FX.barrier.yOff
+  if (isSnake) playPfx(scene, 'arcaneSigil', destX, destY, { scale: c.snakeSigil, speed: 1.2, depth: c.depth, palette: SIPHON_EMERALD })
   targets.forEach((t, idx) => {
-    const sx = t.x
-    const sy = targetChestY(t)
-    const g = scene.add.graphics().setDepth(c.depth)
-    g.lineStyle(isSnake ? 3 : 2, isSnake ? 0x4ee2c0 : 0x8ef4dc, 0.78)
-    g.lineBetween(sx, sy, destX, destY)
-    scene.tweens.add({
-      targets: g,
-      alpha: 0,
-      duration: 210,
-      delay: idx * 25,
-      onComplete: () => g.destroy(),
-    })
-    const orb = scene.add.circle(sx, sy, isSnake ? 6 : 4, 0x4ee2c0, 0.95).setDepth(c.depth + 1)
-    scene.tweens.add({
-      targets: orb,
-      x: destX,
-      y: destY,
-      scale: 0.5,
-      duration: c.orbSpeedMs + idx * 20,
-      ease: 'Quad.easeIn',
-      onComplete: () => orb.destroy(),
-    })
+    void flyMissile(scene, t.x, targetChestY(t), destX, destY, SIPHON_EMERALD, {
+      scale: isSnake ? c.snakeScale : c.scale, speed: b.speed, depth: c.depth, flyMs: c.orbSpeedMs + idx * 20, arc: c.arc * (idx % 2 ? -0.6 : 1),
+    }).then(() => playPfx(scene, 'arcaneBurst', destX, destY, { scale: c.popScale, speed: b.speed, depth: c.depth, palette: SIPHON_EMERALD }))
   })
+}
+
+/** 🌠 crit shockwave: a gold missile leaps from the crit target to a neighbour and bursts. */
+export function starfallShockFx(scene: Phaser.Scene, from: MageVfxTarget, to: MageVfxTarget) {
+  const c = MAGE_FX.starfall, b = MAGE_FX.bolt
+  const tx = to.x, ty = targetChestY(to)
+  void flyMissile(scene, from.x, targetChestY(from), tx, ty, STARFALL_GOLD, { scale: 1.2, speed: b.speed, depth: c.depth, flyMs: c.shockMs, arc: -26 })
+    .then(() => playPfx(scene, 'arcaneBurst', tx, ty, { scale: c.shockScale, speed: b.speed, depth: c.depth, palette: STARFALL_GOLD }))
 }
 
 /** 🌠 Branch B ★ ฝนดาราจักร: dims the backdrop and rains diagonal astral bolts onto targets. */
@@ -208,15 +257,7 @@ export function starfallBarrageFx(scene: Phaser.Scene, targets: MageVfxTarget[])
       ease: 'Quad.easeIn',
       onComplete: () => {
         if (spr.active) spr.destroy()
-        const flash = scene.add.circle(tx, ty, 10, 0xffd880, 0.85).setDepth(c.depth)
-        scene.tweens.add({
-          targets: flash,
-          scale: 2.5,
-          alpha: 0,
-          duration: 170,
-          ease: 'Quad.easeOut',
-          onComplete: () => flash.destroy(),
-        })
+        playPfx(scene, 'arcaneBurst', tx, ty, { scale: c.burstScale, speed: 1.5, depth: c.depth, palette: STARFALL_GOLD })
       },
     })
   })
