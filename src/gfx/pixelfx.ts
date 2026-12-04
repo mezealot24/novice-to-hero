@@ -77,6 +77,8 @@ import { BLADE_GOLD, BLOOD_CRIMSON, EXEC_RED, SEAL_BLUE, SOLAR_ORANGE, SPIRAL_CY
 // Mage line (Mage Rework v1: Medusa Mana Barrier, ศรมนต์, Primers, Fusion, Event Horizon, Professor Reactions)
 import * as manaBarrier from './fx/mage/mana-barrier'
 import * as arcaneBolt from './fx/mage/arcane-bolt'
+import * as arcaneSigil from './fx/mage/arcane-sigil'
+import * as arcaneBurst from './fx/mage/arcane-burst'
 import * as cinderPillar from './fx/mage/cinder-pillar'
 import * as lightningOrb from './fx/mage/lightning-orb'
 import * as frostBomb from './fx/mage/frost-bomb'
@@ -213,7 +215,9 @@ export const DEFS = {
   manaBarrierRipple: { mod: manaBarrier, until: 0.48, opts: { mode: 'ripple' } },
   manaBarrierCrack: { mod: manaBarrier, until: 0.48, opts: { mode: 'ripple', cracked: true, palette: BARRIER_CRACK } },
   manaBarrierLoop: { mod: manaBarrier, until: 0.75, opts: { mode: 'loop' } },
-  arcaneBolt: { mod: arcaneBolt, until: 0.25 },
+  arcaneBolt: { mod: arcaneBolt, until: 0.25 }, // looping orb missile: drop the last frame (t = 0.3 repeats t = 0)
+  arcaneSigil: { mod: arcaneSigil },
+  arcaneBurst: { mod: arcaneBurst },
   cinderPillar: { mod: cinderPillar },
   lightningOrb: { mod: lightningOrb, until: 0.55 },
   frostBomb: { mod: frostBomb, until: 0.65, opts: { mode: 'burst' } },
@@ -383,6 +387,8 @@ export const MAGE_PFX: PfxId[] = [
   'manaBarrierCrack',
   'manaBarrierLoop',
   'arcaneBolt',
+  'arcaneSigil',
+  'arcaneBurst',
   'cinderPillar',
   'lightningOrb',
   'frostBomb',
@@ -397,6 +403,10 @@ export const MAGE_PFX: PfxId[] = [
 export const MAGE_PFX_VARIANTS: PfxPreloadEntry[] = [
   { id: 'arcaneBolt', palette: SIPHON_EMERALD },
   { id: 'arcaneBolt', palette: STARFALL_GOLD },
+  { id: 'arcaneSigil', palette: SIPHON_EMERALD },
+  { id: 'arcaneSigil', palette: STARFALL_GOLD },
+  { id: 'arcaneBurst', palette: SIPHON_EMERALD },
+  { id: 'arcaneBurst', palette: STARFALL_GOLD },
   { id: 'elementalFusion', palette: VAPOR_ROSE },
   { id: 'elementalFusion', palette: OVERLOAD_PLASMA },
   { id: 'elementalFusion', palette: SUPERCONDUCT_CYAN },

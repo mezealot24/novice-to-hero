@@ -31,7 +31,8 @@ export interface MageLoopHandle {
 
 export const MAGE_FX = {
   barrier: { scale: 1.5, speed: 1.5, depth: 9002, yOff: -46, loopAlpha: 0.55 },
-  bolt: { scale: 1.4, speed: 1.3, depth: 9004, flyMs: 135, chest: 0.45 },
+  // ✨ ศรมนต์: sigil at the staff, an orb that flies a curved path (arcs alternate per bolt), a rune burst on impact
+  bolt: { scale: 1.9, speed: 1.3, depth: 9004, flyMs: 200, chest: 0.45, arcs: [-34, 24, -16], sigilScale: 1.6, burstScale: 1.8 },
   siphon: { depth: 9005, orbSpeedMs: 170 },
   starfall: { depth: 9006, dimAlpha: 0.38, dimFadeMs: 140, dimDepth: -50, dropMs: 165 },
   cinder: { scale: 1.55, speed: 1.45, depth: 9003 },
@@ -85,7 +86,7 @@ export function manaBarrierLoop(scene: Phaser.Scene, heroX: number, groundY: num
   return makeLoopHandle(scene, spr)
 }
 
-/** ✨ ศรมนต์ projectile flight from staff tip to target chest; resolves on impact. */
+/** ✨ ศรมนต์: an arcane sigil flares at the staff tip, the orb curves to the target chest, a rune burst on impact; resolves on impact. */
 export function arcaneBarrageFx(
   scene: Phaser.Scene,
   fromX: number,
@@ -98,7 +99,7 @@ export function arcaneBarrageFx(
   const palette: Palette = tone === 'starfall' ? STARFALL_GOLD : tone === 'siphon' ? SIPHON_EMERALD : ARCANE_VIOLET
   const tx = target.x
   const ty = targetChestY(target) + ((idx % 3) - 1) * 8
-  const ang = Math.atan2(ty - fromY, tx - fromX)
+  playPfx(scene, 'arcaneSigil', fromX, fromY, { scale: c.sigilScale, speed: c.speed, depth: c.depth, palette })
   const spr = loopPfx(scene, 'arcaneBolt', fromX, fromY, {
     scale: c.scale,
     speed: c.speed,
@@ -106,26 +107,32 @@ export function arcaneBarrageFx(
     palette,
   })
   if (!spr) return Promise.resolve()
-  spr.setRotation(ang)
+  // quadratic Bezier: the control point sits above / below the midpoint, so each orb swoops in on its own arc
+  const cx = (fromX + tx) / 2, cy = (fromY + ty) / 2 + c.arcs[idx % c.arcs.length]
+  const at = (u: number) => {
+    const v = 1 - u
+    return { x: v * v * fromX + 2 * v * u * cx + u * u * tx, y: v * v * fromY + 2 * v * u * cy + u * u * ty }
+  }
+  const aim = (u: number) => {
+    const v = 1 - u
+    return Math.atan2(2 * v * (cy - fromY) + 2 * u * (ty - cy), 2 * v * (cx - fromX) + 2 * u * (tx - cx))
+  }
+  spr.setRotation(aim(0))
+  const path = { u: 0 }
   return new Promise((resolve) => {
     scene.tweens.add({
-      targets: spr,
-      x: tx,
-      y: ty,
+      targets: path,
+      u: 1,
       duration: c.flyMs,
-      ease: 'Quad.easeOut',
+      ease: 'Sine.easeIn',
+      onUpdate: () => {
+        if (!spr.active) return
+        const p = at(path.u)
+        spr.setPosition(p.x, p.y).setRotation(aim(path.u))
+      },
       onComplete: () => {
         if (spr.active) spr.destroy()
-        const ringCol = tone === 'starfall' ? 0xf2b84b : tone === 'siphon' ? 0x4ee2c0 : 0xb48aff
-        const pop = scene.add.circle(tx, ty, 7, ringCol, 0.7).setDepth(c.depth)
-        scene.tweens.add({
-          targets: pop,
-          scale: 2.2,
-          alpha: 0,
-          duration: 140,
-          ease: 'Quad.easeOut',
-          onComplete: () => pop.destroy(),
-        })
+        playPfx(scene, 'arcaneBurst', tx, ty, { scale: c.burstScale, speed: c.speed, depth: c.depth, palette })
         resolve()
       },
     })
