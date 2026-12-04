@@ -1332,7 +1332,7 @@ export class BattleScene extends Phaser.Scene {
       await this.faithBurst() // v84 ศรัทธา: full Faith bursts after the turn's actions
       return
     }
-    const s1UltOk = !ultWaiting || (swordS1On(this.job) && this.job.resource === 'mana' && this.res - cost >= ultCost - this.st.resRegen * RES_RULES.manaPerTurnMul)
+    const s1UltOk = swordS1On(this.job) ? !ultWaiting || (this.job.resource === 'mana' && this.res - cost >= ultCost - this.st.resRegen * RES_RULES.manaPerTurnMul) : this.job.resource !== 'mana' ? !ultWaiting : !this.starvesUlt(cost)
     if (this.job.resource && this.j2?.id !== 'sage' && s1Ok && s1UltOk && !thiefS1Woven(this.job.id, this.s1Weave, this.shadowTurns > 0) && this.res >= cost && this.alive().length) {
       await castS1()
       return
@@ -1371,6 +1371,14 @@ export class BattleScene extends Phaser.Scene {
   private swCullBuff = 0 // 🪓 เพลิงชัยชนะ: P.ATK + P.DEF buff turns after a Cull kill
   private monHitsThisTurn = 0 // hits landed on hero during current monster turn (เกราะไม่สะทก)
   /** Mana the ult costs (Mage, Swordsman); 0 for every other job. */
+  /** Q 2026-12-04: would paying `cost` now starve the ult? Booked + ready: always guard. Auto mode: also guard while the ult
+   *  is within KIT.ultReserveTurns of its cooldown, so Skill 1 / 2 / 3 stop eating the ult's Mana (basic attack instead). */
+  private starvesUlt(cost: number) {
+    const ult = this.ultCost()
+    if (ult <= 0 || this.hx.silence > 0 || this.res - cost >= ult) return false
+    if (this.smashQueued && this.smashCdLeft <= 0) return true
+    return this.autoUlt && this.smashCdLeft <= KIT.ultReserveTurns && this.asuraExhaust <= 0
+  }
   private ultCost() { return ultCost(this.job, this.st, this.j2?.id) } // 🔱 Knight: KIT2.knight.ultMana // v102: + Cleric Ult node Lv Mana
   private resMax() { return this.job.resource === 'rage' ? RES_RULES.rageMax : this.job.resource === 'energy' ? RES_RULES.energyMax : this.st.maxRes }
   private ultTurns() {
@@ -1758,7 +1766,7 @@ export class BattleScene extends Phaser.Scene {
       this.mgBarrierFx?.stop(); this.mgBarrierFx = undefined
       return
     }
-    const bp = mageBarrierParams(this.st.mgBarrierRank, this.heroWis, this.st.mgMedusaKeystone > 0, this.st.mgBarrierAbsorbAdd, this.st.mgBarrierEffAdd + this.st.j3HwAegis)
+    const bp = mageBarrierParams(this.st.mgBarrierRank, this.heroWis, this.st.mgMedusaKeystone > 0, this.st.mgBarrierEffAdd + this.st.j3HwAegis)
     const aboveFloor = this.res > Math.floor(this.resMax() * bp.floorPct)
     if (aboveFloor && !this.mgBarrierFx) this.mgBarrierFx = manaBarrierLoop(this, HERO_X, GROUND)
     else if (!aboveFloor && this.mgBarrierFx) { this.mgBarrierFx.stop(); this.mgBarrierFx = undefined }
@@ -3099,7 +3107,7 @@ export class BattleScene extends Phaser.Scene {
     const s3Ov = archmageOverload(this.job.resource === 'mana' && this.st.mgArchmage > 0, this.s3Cost())
     const cost = s3Ov.cost
     if (this.res < cost) return
-    if (this.smashQueued && this.smashCdLeft <= 0 && this.res - cost < this.ultCost()) return
+    if (this.starvesUlt(cost)) return
     this.spendRes(cost)
     this.s3Cd = j2.id === 'berserker' && this.st.j3Wl <= 0 ? KIT2.berserker.waveCdJ2 : j2.skill3.cd
     this.book.s3 = false; this.popSkill('s3')
@@ -4590,7 +4598,7 @@ export class BattleScene extends Phaser.Scene {
     if (!mayCast(!this.autoUlt, this.book.s2)) return // v86: manual mode waits for the booking
     const s2Ov = archmageOverload(this.job.resource === 'mana' && this.st.mgArchmage > 0, k.cost)
     if (this.res < s2Ov.cost) return
-    if (this.smashQueued && this.smashCdLeft <= 0 && this.res - s2Ov.cost < this.ultCost()) return // keep Mana for the booked ult
+    if (this.starvesUlt(s2Ov.cost)) return // keep Mana for the booked / soon-ready ult
     if (k.id === 'cl_renew' && B.renew > 0) return // M4: renew also hits now, so it casts at full HP too
     if (k.id === 'sw_guard' && B.guard > 0) return
     if (k.id === 'cl_bless' && B.bless > 0) return
@@ -6623,9 +6631,10 @@ export class BattleScene extends Phaser.Scene {
       if (this.st.thorns > 0 && src && !src.dead) this.damageMon(src, Math.max(1, Math.round(absorbed * this.st.thorns)), false, '#9fe3ff', true) // tree: "โล่หนาม"
       if (n <= 0) return true
     }
+    this.castBreak(n) // v78: only a hit that got past every shield (v85: and big enough) · Q 2026-12-04: checked BEFORE the 🐍 Mana Barrier soak, so a 98% soak can't make a chant unbreakable
     let barrierBroke = false
     if (this.job.id === 'mage' && this.job.resource === 'mana' && this.res > 0 && n > 0) { // Passive 🐍 Mana Barrier (Medusa style)
-      const bp = mageBarrierParams(this.st.mgBarrierRank, this.heroWis, this.st.mgMedusaKeystone > 0, this.st.mgBarrierAbsorbAdd, this.st.mgBarrierEffAdd + this.st.j3HwAegis)
+      const bp = mageBarrierParams(this.st.mgBarrierRank, this.heroWis, this.st.mgMedusaKeystone > 0, this.st.mgBarrierEffAdd + this.st.j3HwAegis)
       const chargeMul = this.st.j3Hw > 0 && this.casts.length > 0 ? KIT3.highwizard.chargeBarrierEffMul : 1
       const soak = mageBarrierSoak(n, this.res, this.resMax(), bp.absorbPct, bp.dmgPerMana * chargeMul, bp.floorPct)
       if (soak.manaSpent > 0 || soak.absorbed > 0) {
@@ -6658,7 +6667,6 @@ export class BattleScene extends Phaser.Scene {
       this.callout('💪 ใจสู้! ยังไม่ล้ม', HERO_X + 120, GROUND - 150)
       this.burst(HERO_X, GROUND - 40, 0xffe08a, 22, 200, true)
     }
-    this.castBreak(n) // v78: only a hit that got past every shield (v85: and big enough)
     const hpBefore = this.hp
     const floor = this.ignorePainTurns > 0 || this.wlUndyingTurns > 0 ? Math.max(1, this.hpFloor) : this.hpFloor
     this.hp = Math.max(floor, this.hp - n)
@@ -8465,7 +8473,9 @@ export class BattleScene extends Phaser.Scene {
     const chant = this.casts.some((c) => c.kind === 'ult')
     for (const v of this.skillBtns) {
       const sp = this.skillSpec(v.slot), s = skillButtonState(sp.in)
-      const tag = v.slot === 's1' && this.j2?.id === 'sage' ? 'ติดตัว' : s.booked ? 'จอง' : v.slot === 'ult' && !sp.in.manual && s.ready ? 'ออโต้' : ''
+      const s1Guarded = v.slot === 's1' && this.job.resource === 'mana' && this.job.id !== 'cleric' && !swordS1On(this.job) && this.j2?.id !== 'sage'
+      const holdForUlt = (s1Guarded || v.slot === 's2' || v.slot === 's3') && s.ready && !s.booked && this.starvesUlt(sp.in.cost) // Q 2026-12-04: show why auto skips it
+      const tag = v.slot === 's1' && this.j2?.id === 'sage' ? 'ติดตัว' : s.booked ? 'จอง' : holdForUlt ? 'เก็บให้ Ult' : v.slot === 'ult' && !sp.in.manual && s.ready ? 'ออโต้' : ''
       const spin = v.slot === 'ult' && chant
       const sig = `${s.ready}|${s.short}|${s.greyed}|${s.sweep.toFixed(2)}|${s.turns}|${tag}|${sp.icon}|${sp.costTxt}|${spin}`
       if (sig === v.sig) continue
@@ -8490,7 +8500,7 @@ export class BattleScene extends Phaser.Scene {
     }
     v.cd.setText(s.turns > 0 ? String(s.turns) : '')
     v.cost.setText(costTxt).setColor(s.short ? '#ff6b6b' : '#cfe8ff')
-    v.tag.setText(tag).setColor(tag === 'จอง' ? '#ffd24a' : '#9fe3ff')
+    v.tag.setText(tag).setColor(tag === 'จอง' ? '#ffd24a' : tag === 'เก็บให้ Ult' ? '#ffb070' : '#9fe3ff')
     v.ring.clear().setVisible(s.ready && !s.booked)
     if (s.ready && !s.booked) v.ring.lineStyle(3, 0x7ff0ff, 1).strokeCircle(0, 0, r + 3)
     v.bookRing.clear()

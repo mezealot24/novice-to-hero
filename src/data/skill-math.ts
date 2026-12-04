@@ -56,15 +56,12 @@ export const mageAutoMul = (st: Stats, mul: number) => mul * mageAutoRatio(st)
 // ===== Mage Rework v1: 🐍 Medusa Mana Barrier · ✨ ศรมนต์ · 3×3 Fusion (docs/design/mage-rework-v1.md) =====
 export const MAGE_BARRIER = {
   maxRank: 5,
-  baseAbsorb: 0.25,
-  absorbPerRank: 0.05,
-  baseEff: 2.0,
-  effPerRank: 0.3,
-  wisEffPer: 0.015,
-  wisEffCap: 1.5,
+  absorb: 0.98, // Q 2026-12-04: Mana takes 98% of the hit at every rank; the other 2% goes to HP
+  baseEff: 2.0, // Dmg per 1 Mana at Rank 0 ...
+  effPerRank: 0.8, // ... +0.8 per Rank -> 6.0 at Rank 5 (WIS / passives / keystone add on top)
+  wisEffPer: 0.02, // Q 2026-12-04: +0.02 Dmg/Mana per WIS above start ...
+  wisEffCap: 4.0, // ... capped at +4.0 (reached at WIS 201) -> Rank 5 + full WIS = 10.0 Dmg/Mana
   floorPct: 0.15,
-  maxAbsorbCap: 0.85,
-  keystoneAbsorbAdd: 0.25,
   keystoneEffAdd: 1.0,
   keystoneFloorPct: 0,
 }
@@ -76,13 +73,11 @@ export interface MageBarrierSoak {
   broke: boolean
 }
 
-export function mageBarrierParams(rank: number, wis: number, keystone = false, extraAbsorb = 0, extraEff = 0) {
+/** Mana Barrier numbers: absorb share is flat (MAGE_BARRIER.absorb); only dmgPerMana scales with Rank / WIS / passives. */
+export function mageBarrierParams(rank: number, wis: number, keystone = false, extraEff = 0) {
   const r = Math.max(0, Math.min(MAGE_BARRIER.maxRank, Math.floor(rank)))
   const wisEff = Math.min(MAGE_BARRIER.wisEffCap, Math.max(0, wis - STAT_RULES.start) * MAGE_BARRIER.wisEffPer)
-  const absorbPct = Math.min(
-    MAGE_BARRIER.maxAbsorbCap,
-    MAGE_BARRIER.baseAbsorb + r * MAGE_BARRIER.absorbPerRank + (keystone ? MAGE_BARRIER.keystoneAbsorbAdd : 0) + extraAbsorb,
-  )
+  const absorbPct = Math.max(0, Math.min(1, MAGE_BARRIER.absorb))
   const dmgPerMana = Math.max(0.5, MAGE_BARRIER.baseEff + r * MAGE_BARRIER.effPerRank + wisEff + (keystone ? MAGE_BARRIER.keystoneEffAdd : 0) + extraEff)
   const floorPct = keystone ? MAGE_BARRIER.keystoneFloorPct : MAGE_BARRIER.floorPct
   return { absorbPct, dmgPerMana, floorPct }
@@ -102,7 +97,7 @@ export function mageBarrierSoak(
   if (dmg <= 0 || availMana <= 0 || absorbPct <= 0 || dmgPerMana <= 0) {
     return { absorbed: 0, manaSpent: 0, remDmg: Math.max(0, dmg), broke: res > 0 && availMana === 0 }
   }
-  const wantAbsorb = dmg * Math.min(MAGE_BARRIER.maxAbsorbCap, Math.max(0, absorbPct))
+  const wantAbsorb = dmg * Math.min(1, Math.max(0, absorbPct))
   const maxAbsorbByMana = availMana * dmgPerMana
   const absorbed = Math.min(wantAbsorb, maxAbsorbByMana)
   const manaSpent = Math.min(availMana, Math.ceil(absorbed / dmgPerMana))
@@ -348,6 +343,7 @@ export const KIT = {
   thiefLuckyPoison: 2, // Lucky Reprisal Notable: poison stacks Mobster applies on LUCKY! dodge
   // PoE Passive Tree Phase 2 (Swordsman-Line Constellation, data/passives/swordsman.ts)
   swordS1CdCut: 2, // Judgment Keystone: ดาบสยบมนตร์ cooldown cut (turns)
+  ultReserveTurns: 1, // Q 2026-12-04: auto mode keeps Mana for the ult this many hero turns before it is off cooldown (S1/S2/S3 wait, basic attack instead)
   swordS3BreakTurns: 2, // Armor Breaker Notable: Armor Break turns applied by Skill 1 & Skill 3
   swordIronDr: 0.15, // Iron Fortress Keystone: multiplicative incoming damage reduction
   swordIronAspdCut: 0.15, // Iron Fortress Keystone downside: ASPD multiplier cut
