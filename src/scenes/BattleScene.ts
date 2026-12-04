@@ -18,6 +18,7 @@ import { cardById, cardName, cardPityMax, cardRate, cardsOfMonster, EQUIP_CARDS 
 import { CLERIC_KIT, JOBS, SPELL_VAMP, MAGE_SPELL, RES_RULES, SWORD_MANA, SWORD_S1, swordCoatFlat, swordExecMul, swordS1Lv, swordUltLv, swordS1Raw, swordWaveNow, swordAwakenUlt, type JobDef } from '../data/jobs'
 import { JOB2, PET_IDS, type Job2Def, type PetId } from '../data/jobs2'
 import { skill2Picked } from '../data/tree'
+import { pickDeathSave, reviveHpOf } from '../battle/death-save'
 import { ALLIES, falconHitMul, fillAllies, frenzyMul, gadgetById, guardHit, hawkMul, hurtAlly, liveAllies, makeAlly, petPhysScale, readyAllies, reviveAllies, rollGadget, tauntTarget, tickAllies, TRAP_IDS, useAlly, type Ally, type AllyCtx, type GadgetId } from '../battle/allies'
 import type { Skill2Def } from '../data/skill2'
 import { canRollCrit, critPower, scaleCritMul, type CritSlot } from '../data/skill-registry'
@@ -5440,9 +5441,37 @@ export class BattleScene extends Phaser.Scene {
     this.overBursting = true
     try { this.withSrc('light', () => this.damageMon(f, Math.max(1, Math.round(Math.min(over, this.st.maxHp * T.overCap) * T.overBurst)), false, '#fff3a0')) } finally { this.overBursting = false }
   }
+  /** Knock-out (HP <= 0) from any damage path: the first death save that applies picks the hero back up (src/battle/death-save.ts).
+   *  Q 2026-12-04: hurtHero (every monster hit) used to skip Berserker ★ ไม่รู้สึกเจ็บ, so it only fired on DoT / reflect / true damage. */
+  private deathSave(): boolean {
+    const pick = pickDeathSave({
+      hp: this.hp, holyRevive: this.st.clRevive, holyUsed: this.holyRevived,
+      ignorePain: this.st.j2IgnorePain, ignorePainUsed: this.ignorePainUsed, rageJob: this.job.resource === 'rage', revive: this.st.revive,
+    })
+    if (pick === 'holy') return this.holyRevive()
+    if (pick === 'ignorePain') { // Berserker ★ ไม่รู้สึกเจ็บ: โดนดาเมจถึงตาย → เลือดค้างที่ 1 HP ไม่ตาย 3 เทิร์น
+      this.ignorePainUsed = true
+      this.hp = 1
+      this.ignorePainTurns = KIT2.berserker.ignorePainTurns
+      this.ignorePainDmg = 0
+      this.ignorePainRegenTurns = 0
+      this.ignorePainRegenPerTurn = 0
+      ignorePainFx(this, HERO_X, GROUND)
+      this.callout('👹 ไม่รู้สึกเจ็บ! อมตะ 3 เทิร์น', HERO_X + 120, GROUND - 150, '#ff4444')
+      return true
+    }
+    if (pick === 'revive') { // ขนนกฟีนิกซ์ + every other revive charge
+      this.st.revive--; this.revivedCount++
+      this.hp = reviveHpOf(this.st.maxHp, this.st.reviveHp, BATTLE.reviveHp)
+      this.callout('🍃 ขนนกฟีนิกซ์! ลุกขึ้นอีกครั้ง', HERO_X + 120, GROUND - 150)
+      this.burst(HERO_X, GROUND - 40, 0xffb347, 24, 220)
+      sfx.win()
+      return true
+    }
+    return false
+  }
   /** ★ คืนชีพ: once per run, a knock-out leaves the Priest at reviveHp + shield, debuffs cleared. */
   private holyRevive(): boolean {
-    if (this.hp > 0 || this.st.clRevive <= 0 || this.holyRevived) return false
     const T = KIT.clericTree
     this.holyRevived = true; this.revivedCount++
     this.hp = Math.round(this.st.maxHp * T.reviveHp)
@@ -6627,15 +6656,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.minHpPct = Math.min(this.minHpPct, this.hp / this.st.maxHp)
     this.damageNumber(HERO_X, GROUND - 70, n, false, '#ff7a7a')
-    if (this.holyRevive()) return true // v84 Priest ★ คืนชีพ (before the Phoenix feather)
-    if (this.hp <= 0 && this.st.revive > 0) {
-      this.st.revive--; this.revivedCount++
-      this.hp = Math.round(this.st.maxHp * Math.max(BATTLE.reviveHp, this.st.reviveHp))
-      this.callout('🍃 ขนนกฟีนิกซ์! ลุกขึ้นอีกครั้ง', HERO_X + 120, GROUND - 150)
-      this.burst(HERO_X, GROUND - 40, 0xffb347, 24, 220)
-      sfx.win()
-      return true
-    }
+    if (this.hp <= 0 && this.deathSave()) return true // ★ คืนชีพ / ★ ไม่รู้สึกเจ็บ / ขนนกฟีนิกซ์ (src/battle/death-save.ts)
     sfx.hurt()
     this.heroRig.flashFill(0xff6060, 90)
     this.tweens.add({ targets: this.heroSpr, x: HERO_X - 14, duration: 70, yoyo: true })
@@ -7715,25 +7736,7 @@ export class BattleScene extends Phaser.Scene {
   /** Shared knock-out check for damage that skips hurtHero (Phoenix revive still works). */
   private knockedOut() {
     if (this.ignorePainTurns > 0 || this.wlUndyingTurns > 0) { this.hp = Math.max(1, this.hp); return }
-    if (this.hp > 0 || this.holyRevive()) return
-    // Berserker ★ ไม่รู้สึกเจ็บ: โดนดาเมจถึงตาย → เลือดค้างที่ 1 HP ไม่ตาย 3 เทิร์น
-    if (this.st.j2IgnorePain > 0 && !this.ignorePainUsed && this.job.resource === 'rage') {
-      this.ignorePainUsed = true
-      this.hp = 1
-      this.ignorePainTurns = KIT2.berserker.ignorePainTurns
-      this.ignorePainDmg = 0
-      this.ignorePainRegenTurns = 0
-      this.ignorePainRegenPerTurn = 0
-      ignorePainFx(this, HERO_X, GROUND)
-      this.callout('👹 ไม่รู้สึกเจ็บ! อมตะ 3 เทิร์น', HERO_X + 120, GROUND - 150, '#ff4444')
-      return
-    }
-    if (this.st.revive > 0) {
-      this.st.revive--; this.revivedCount++
-      this.hp = Math.round(this.st.maxHp * Math.max(BATTLE.reviveHp, this.st.reviveHp))
-      this.callout('🍃 ขนนกฟีนิกซ์! ลุกขึ้นอีกครั้ง', HERO_X + 120, GROUND - 150)
-      return
-    }
+    if (this.hp > 0 || this.deathSave()) return
     sfx.die(); this.heroRig.setKnockedOut(true); this.tweens.add({ targets: this.heroSpr, angle: -90, alpha: 0.6, duration: 400 })
   }
 
