@@ -232,7 +232,7 @@ test('Core & Awakening Keystones apply real upsides and downsides without double
   assert.equal(med.maxHp, Math.round(medBaseOnly.maxHp * 0.7))
   const bpMed = mageBarrierParams(5, STAT_RULES.start + 100, med.mgMedusaKeystone > 0, 0)
   near(bpMed.absorbPct, 0.98)
-  near(bpMed.dmgPerMana, 8.5)
+  near(bpMed.dmgPerMana, 9.0)
   near(bpMed.floorPct, 0)
 
   // 2. Archmage Overload: +50% cost, +25% paid flat bonus, -20% Mana regen

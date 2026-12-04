@@ -41,16 +41,15 @@ test('Medusa Mana Barrier: flat 98% absorb at every Rank, Dmg/Mana scales 2.0 ->
   near(r5.dmgPerMana, 6.0)
   near(r5.floorPct, 0.15)
 
-  // +100 WIS above start hits wisEffCap (+1.5 -> 7.5 Dmg/Mana at Rank 5)
-  const r5Wis = mageBarrierParams(5, STAT_RULES.start + 100)
-  near(r5Wis.dmgPerMana, 7.5)
-  const r5OverWis = mageBarrierParams(5, STAT_RULES.start + 999)
-  near(r5OverWis.dmgPerMana, 7.5)
+  // WIS: +0.02 per point above start, cap +4.0 at +200 WIS (Rank 5: 8.0 at +100, 10.0 at +200 and beyond)
+  near(mageBarrierParams(5, STAT_RULES.start + 100).dmgPerMana, 8.0)
+  near(mageBarrierParams(5, STAT_RULES.start + 200).dmgPerMana, 10.0)
+  near(mageBarrierParams(5, STAT_RULES.start + 999).dmgPerMana, 10.0)
 
   // Keystone Medusa's Aegis: absorb stays 98%, +1.0 eff, 0% floor
   const ks = mageBarrierParams(5, STAT_RULES.start + 100, true)
   near(ks.absorbPct, 0.98)
-  near(ks.dmgPerMana, 8.5)
+  near(ks.dmgPerMana, 9.0)
   near(ks.floorPct, 0)
 })
 

@@ -59,8 +59,8 @@ export const MAGE_BARRIER = {
   absorb: 0.98, // Q 2026-12-04: Mana takes 98% of the hit at every rank; the other 2% goes to HP
   baseEff: 2.0, // Dmg per 1 Mana at Rank 0 ...
   effPerRank: 0.8, // ... +0.8 per Rank -> 6.0 at Rank 5 (WIS / passives / keystone add on top)
-  wisEffPer: 0.015,
-  wisEffCap: 1.5,
+  wisEffPer: 0.02, // Q 2026-12-04: +0.02 Dmg/Mana per WIS above start ...
+  wisEffCap: 4.0, // ... capped at +4.0 (reached at WIS 201) -> Rank 5 + full WIS = 10.0 Dmg/Mana
   floorPct: 0.15,
   keystoneEffAdd: 1.0,
   keystoneFloorPct: 0,
