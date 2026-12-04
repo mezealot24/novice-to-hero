@@ -220,7 +220,6 @@ const CLASS_STAT_LABEL: Partial<
 	j3HwAegis: ["Arcane Aegis (Dmg/Mana)", (n) => `+${n.toFixed(1)}`],
 	j3HwMaxRoll: ["Recognized Spell", pc],
 	j3HwImprison: ["White Imprison", () => "เปิด"],
-	mgBarrierAbsorbAdd: ["ดูดซับปราการมานา", pc],
 	mgBarrierEffAdd: ["ประสิทธิภาพปราการมานา", (n) => `+${n.toFixed(2)}`],
 	mgMedusaKeystone: ["Aegis of Mana", () => "เปิด"],
 	mgHpPct: ["HP สูงสุด (%)", pc],

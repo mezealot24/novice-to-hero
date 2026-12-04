@@ -228,12 +228,11 @@ test('Core & Awakening Keystones apply real upsides and downsides without double
   const medBaseOnly = heroStats(mgInput({ passiveNodes: medPath.slice(0, -1) }))
   const med = heroStats(mgInput({ passiveNodes: medPath }))
   assert.equal(med.mgMedusaKeystone, 1)
-  near(med.mgBarrierAbsorbAdd, medBaseOnly.mgBarrierAbsorbAdd)
   near(med.mgBarrierEffAdd, medBaseOnly.mgBarrierEffAdd)
   assert.equal(med.maxHp, Math.round(medBaseOnly.maxHp * 0.7))
-  const bpMed = mageBarrierParams(5, STAT_RULES.start + 100, med.mgMedusaKeystone > 0, 0, 0)
-  near(bpMed.absorbPct, 0.75)
-  near(bpMed.dmgPerMana, 6.0)
+  const bpMed = mageBarrierParams(5, STAT_RULES.start + 100, med.mgMedusaKeystone > 0, 0)
+  near(bpMed.absorbPct, 0.98)
+  near(bpMed.dmgPerMana, 8.5)
   near(bpMed.floorPct, 0)
 
   // 2. Archmage Overload: +50% cost, +25% paid flat bonus, -20% Mana regen
@@ -315,7 +314,7 @@ test('High Wizard Awakening rework: IDs preserved, D10 survivability via Mana Ba
   assert.ok(heroPower(hwSave) > 100)
 
   // D10 Room 1 opening burst survivability check (charging with 1.5x Mystical Guard Mana Barrier efficiency):
-  const bp = mageBarrierParams(st.mgBarrierRank, 70, false, st.mgBarrierAbsorbAdd, st.mgBarrierEffAdd + st.j3HwAegis)
+  const bp = mageBarrierParams(st.mgBarrierRank, 70, false, st.mgBarrierEffAdd + st.j3HwAegis)
   const soakCharging = mageBarrierSoak(600, st.maxRes, st.maxRes, bp.absorbPct, bp.dmgPerMana * KIT3.highwizard.chargeBarrierEffMul, bp.floorPct)
   assert.ok(soakCharging.absorbed >= 300, `Expected >= 300 absorbed on 600 D10 hit, got ${soakCharging.absorbed}`)
   assert.ok(soakCharging.remDmg <= 300, `Expected <= 300 HP damage left, got ${soakCharging.remDmg}`)

@@ -28,27 +28,29 @@ const st = (over: Partial<Stats> = {}): Stats => ({ ...PLAYER, ...over })
 const near = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`)
 
 // ===== 1. Medusa Mana Barrier =====
-test('Medusa Mana Barrier parameters scale with Rank 0..5, WIS, and Keystone override', () => {
+test('Medusa Mana Barrier: flat 98% absorb at every Rank, Dmg/Mana scales 2.0 -> 6.0 (Rank 0..5) + WIS + Keystone', () => {
+  for (let r = 0; r <= MAGE_BARRIER.maxRank; r++) near(mageBarrierParams(r, STAT_RULES.start).absorbPct, 0.98)
+  near(mageBarrierParams(1, STAT_RULES.start).dmgPerMana, 2.8)
+  near(mageBarrierParams(3, STAT_RULES.start).dmgPerMana, 4.4)
+
   const r0 = mageBarrierParams(0, STAT_RULES.start)
-  near(r0.absorbPct, 0.25)
   near(r0.dmgPerMana, 2.0)
   near(r0.floorPct, 0.15)
 
   const r5 = mageBarrierParams(5, STAT_RULES.start)
-  near(r5.absorbPct, 0.5)
-  near(r5.dmgPerMana, 3.5)
+  near(r5.dmgPerMana, 6.0)
   near(r5.floorPct, 0.15)
 
-  // +100 WIS above start hits wisEffCap (+1.5 -> 5.0 Dmg/Mana at Rank 5)
+  // +100 WIS above start hits wisEffCap (+1.5 -> 7.5 Dmg/Mana at Rank 5)
   const r5Wis = mageBarrierParams(5, STAT_RULES.start + 100)
-  near(r5Wis.dmgPerMana, 5.0)
+  near(r5Wis.dmgPerMana, 7.5)
   const r5OverWis = mageBarrierParams(5, STAT_RULES.start + 999)
-  near(r5OverWis.dmgPerMana, 5.0)
+  near(r5OverWis.dmgPerMana, 7.5)
 
-  // Keystone Medusa's Aegis: +25% absorb, +1.0 eff, 0% floor
+  // Keystone Medusa's Aegis: absorb stays 98%, +1.0 eff, 0% floor
   const ks = mageBarrierParams(5, STAT_RULES.start + 100, true)
-  near(ks.absorbPct, 0.75)
-  near(ks.dmgPerMana, 6.0)
+  near(ks.absorbPct, 0.98)
+  near(ks.dmgPerMana, 8.5)
   near(ks.floorPct, 0)
 })
 
@@ -69,10 +71,9 @@ test('mageBarrierSoak absorbs up to absorbPct while respecting Mana pool & 15% s
   assert.deepEqual(mageBarrierSoak(0, 100, 100, 0.5, 2.0, 0.15), { absorbed: 0, manaSpent: 0, remDmg: 0, broke: false })
   assert.deepEqual(mageBarrierSoak(100, 0, 100, 0.5, 2.0, 0.15), { absorbed: 0, manaSpent: 0, remDmg: 100, broke: false })
 
-  // Cap guard: absorbPct > 0.85 clamps to maxAbsorbCap (0.85)
-  const sCap = mageBarrierSoak(100, 500, 500, 1.0, 2.0, 0)
-  assert.equal(sCap.absorbed, 85)
-  assert.equal(sCap.remDmg, 15)
+  // Live numbers: 98% absorb, Rank 0 (2 Dmg/Mana): 100 dmg -> 98 soaked for 49 MP, 2 dmg to HP
+  const sLive = mageBarrierSoak(100, 500, 500, mageBarrierParams(0, STAT_RULES.start).absorbPct, 2.0, 0.15)
+  assert.deepEqual(sLive, { absorbed: 98, manaSpent: 49, remDmg: 2, broke: false })
 })
 
 test('mage_core4 preserves shipped ID and feeds mgBarrierRank 0..5', () => {

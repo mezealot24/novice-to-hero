@@ -1756,7 +1756,7 @@ export class BattleScene extends Phaser.Scene {
       this.mgBarrierFx?.stop(); this.mgBarrierFx = undefined
       return
     }
-    const bp = mageBarrierParams(this.st.mgBarrierRank, this.heroWis, this.st.mgMedusaKeystone > 0, this.st.mgBarrierAbsorbAdd, this.st.mgBarrierEffAdd + this.st.j3HwAegis)
+    const bp = mageBarrierParams(this.st.mgBarrierRank, this.heroWis, this.st.mgMedusaKeystone > 0, this.st.mgBarrierEffAdd + this.st.j3HwAegis)
     const aboveFloor = this.res > Math.floor(this.resMax() * bp.floorPct)
     if (aboveFloor && !this.mgBarrierFx) this.mgBarrierFx = manaBarrierLoop(this, HERO_X, GROUND)
     else if (!aboveFloor && this.mgBarrierFx) { this.mgBarrierFx.stop(); this.mgBarrierFx = undefined }
@@ -6580,7 +6580,7 @@ export class BattleScene extends Phaser.Scene {
     }
     let barrierBroke = false
     if (this.job.id === 'mage' && this.job.resource === 'mana' && this.res > 0 && n > 0) { // Passive 🐍 Mana Barrier (Medusa style)
-      const bp = mageBarrierParams(this.st.mgBarrierRank, this.heroWis, this.st.mgMedusaKeystone > 0, this.st.mgBarrierAbsorbAdd, this.st.mgBarrierEffAdd + this.st.j3HwAegis)
+      const bp = mageBarrierParams(this.st.mgBarrierRank, this.heroWis, this.st.mgMedusaKeystone > 0, this.st.mgBarrierEffAdd + this.st.j3HwAegis)
       const chargeMul = this.st.j3Hw > 0 && this.casts.length > 0 ? KIT3.highwizard.chargeBarrierEffMul : 1
       const soak = mageBarrierSoak(n, this.res, this.resMax(), bp.absorbPct, bp.dmgPerMana * chargeMul, bp.floorPct)
       if (soak.manaSpent > 0 || soak.absorbed > 0) {
