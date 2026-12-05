@@ -195,7 +195,7 @@ export const MONSTERS: Record<MonsterKind, MonsterDef> = {
     venom: { dmg: 30, turns: 4, dex: 40 }, toxicSkin: true, // Q 2026-11-04 Monster DB comment
     skills: [{ kind: 'curse', every: 3, name: '🕸️ พ่นใยมัดตัว', fx: { web: 2 } }],
     phases: [{ at: 0.5, name: 'ฟักไข่! ลูกแมงมุมออกมา', summon: ['spiderling', 2], speed: 1.15 }] },
-  frostgiant: { name: 'กลาเซียร์', title: 'ยักษ์ธารน้ำแข็ง', tex: 'frostgiant', statAlloc: { vit: 4, str: 3, int: 2, wis: 1 }, hp: 1, dmg: 1, bodyMul: { hp: 1.646, dmg: 0.743, matk: 0.936 }, speedMul: 0.9, def: 82, hit: 11, flee: -1, counter: 0.1, xp: 14, ai: 'boss', mini: 'frostgiant', moveSpeed: 240, radius: 40, zeny: [45, 60], idleMs: [700, 1000],
+  frostgiant: { name: 'กลาเซียร์', title: 'ยักษ์ธารน้ำแข็ง', tex: 'frostgiant', statAlloc: { vit: 4, str: 3, int: 2, wis: 1 }, hp: 1, dmg: 1, bodyMul: { hp: 1.2345 /* Q 2026-12-05: Max HP -25% (was 1.646) */, dmg: 0.743, matk: 0.936 }, speedMul: 0.9, def: 82, hit: 11, flee: -1, counter: 0.1, xp: 14, ai: 'boss', mini: 'frostgiant', moveSpeed: 240, radius: 40, zeny: [45, 60], idleMs: [700, 1000],
     onHit: { armorBreak: 2 }, chargeEvery: 3, slamMul: 1.7, slamName: 'ทุบธารน้ำแข็ง! แช่แข็งทั้งตัว', slamFx: { freeze: 100 }, slamAnim: 'stomp', slamColor: 0x9fe3ff, slamMagic: true, charge: true,
     iceSkin: true, // Q 2026-11-04 Monster DB comment
     phases: [{ at: 0.4, name: 'เกราะน้ำแข็งพันปี!', shield: 0.18, dmg: 1.2, cleanse: true }],
