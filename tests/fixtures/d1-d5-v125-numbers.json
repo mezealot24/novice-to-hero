@@ -21,7 +21,7 @@
 "bloater":{"lv":14,"hp":305,"dmg":40.8,"matk":40.8,"def":0,"hit":30,"flee":5,"crit":0,"combo":0,"counter":0,"speed":8},
 "spiderling":{"lv":14,"hp":232,"dmg":35.36,"matk":35.36,"def":0,"hit":36,"flee":30,"crit":0,"combo":0.2,"counter":0,"speed":15},
 "venomqueen":{"lv":15,"hp":3335,"dmg":59.84,"matk":65.28,"def":30,"hit":40,"flee":25,"crit":0.08,"combo":0.25,"counter":0,"speed":14},
-"frostgiant":{"lv":15,"hp":3770,"dmg":68,"matk":73.44,"def":100,"hit":34,"flee":5,"crit":0,"combo":0,"counter":0.15,"speed":9},
+"frostgiant":{"lv":15,"hp":2826,"dmg":68,"matk":73.44,"def":100,"hit":34,"flee":5,"crit":0,"combo":0,"counter":0.15,"speed":9},
 "hydra":{"lv":16,"hp":6960,"dmg":73.44,"matk":76.16,"def":45,"hit":40,"flee":15,"crit":0,"combo":0.3,"counter":0,"speed":11},
 "hellknight":{"lv":19,"hp":812,"dmg":78.4,"matk":78.4,"def":80,"hit":40,"flee":5,"crit":0.1,"combo":0,"counter":0.15,"speed":10},
 "hexwitch":{"lv":19,"hp":464,"dmg":67.2,"matk":72.8,"def":0,"hit":40,"flee":5,"crit":0,"combo":0,"counter":0,"speed":11},
