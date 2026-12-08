@@ -1503,11 +1503,11 @@ export function skill2Info(k: Skill2Def, st: Stats): InfoRow[] {
 // Counter multipliers are x the hero magic hit (Pm), like every other hero magic proc. Numbers are first guesses.
 export const MAGE_DEF = {
   maxRank: 5,
-  static: { dodgeCharges: [1, 1, 2, 2, 3], counterBase: 0.35, counterPer: 0.12, shockBase: 0.3, shockPer: 0.07, shockPush: 32, icdTurns: 1 }, // shock = gauge push (micro-stun) · 1 proc per hero turn
+  static: { dodgeCharges: [1, 1, 2, 2, 3], counterBase: 0.45, counterPer: 0.2, shockBase: 0.3, shockPer: 0.08, purgeSlow: 0.99, purgeTurns: 2, icdTurns: 1 }, // Dota-style Purge: 99% slow + dispel all buffs for 2 hero turns · 1 proc per hero turn
   molten: { guardPer: 0.03, thornsBase: 0.4, thornsPer: 0.15, burnStacks: 2, wardPer: 0.08, wardCap: 0.35 }, // ward: shield from burn ticks, total shield capped at 35% max HP
   glacial: { mdefPer: 0.05, defPer: 4, barrierHpPer: 0.08, barrierMatkPer: 0.4, every: 3, chillTurns: 1, novaBase: 0.45, novaPer: 0.15, novaIcdTurns: 3, freezePush: 32 }, // barrier every `every` hero turns · nova ICD in hero turns
-  // Stat scaling (round 3, first guesses): soft curve max x stat/(stat+K), same shape as WIS->M.DEF. INT -> counter damage · WIS -> barrier / ward / shock chance · Base Lv -> a small flat bonus to all three.
-  scale: { intK: 150, intMax: 0.6, wisK: 150, wisMax: 0.6, shockWisMax: 0.25, shockCap: 0.9, lvMax: 0.2 },
+  // Stat scaling (round 3, first guesses): soft curve max x stat/(stat+K), same shape as WIS->M.DEF. INT -> counter damage · WIS + Counter Rate -> Purge chance · Base Lv -> a small flat bonus to all three.
+  scale: { intK: 150, intMax: 0.6, wisK: 150, wisMax: 0.6, shockWisMax: 0.25, shockCounterMul: 0.5, shockCap: 0.95, lvMax: 0.2 },
 } as const
 
 const rank = (r: number) => Math.max(0, Math.min(MAGE_DEF.maxRank, Math.floor(r)))
@@ -1519,7 +1519,7 @@ export interface MageDefPower {
   dmg: number
   /** x shield size: ❄️ barrier · 🔥 Flame Ward (WIS + Base Lv). */
   shield: number
-  /** added to ⚡ shock chance (WIS only; staticShockChance caps the sum). */
+  /** added to ⚡ Purge chance (WIS only; staticShockChance also adds Counter Rate and caps the sum). */
   shockAdd: number
 }
 export const MAGE_DEF_POWER_NONE: MageDefPower = { dmg: 1, shield: 1, shockAdd: 0 }
@@ -1535,9 +1535,20 @@ export function mageDefPower(int: number, wis: number, baseLv: number): MageDefP
 export const staticDodgeCharges = (r: number) => (rank(r) > 0 ? MAGE_DEF.static.dodgeCharges[rank(r) - 1] : 0)
 /** ⚡ counter-shock hit (x Pm), 0 at rank 0. `dmg` = MageDefPower.dmg. */
 export const staticCounterMul = (r: number, dmg = 1) => (rank(r) > 0 ? (MAGE_DEF.static.counterBase + MAGE_DEF.static.counterPer * rank(r)) * dmg : 0)
-/** ⚡ chance the counter also shocks (gauge push) the attacker. `add` = MageDefPower.shockAdd; total capped at shockCap. */
-export const staticShockChance = (r: number, add = 0) =>
-  rank(r) > 0 ? Math.min(MAGE_DEF.scale.shockCap, MAGE_DEF.static.shockBase + MAGE_DEF.static.shockPer * rank(r) + Math.max(0, add)) : 0
+/** ⚡ chance the counter also applies Dota-style Purge (99% slow + dispel all buffs for 2 turns). Scales with rank, WIS (`add`) and hero Counter Rate (`counterRate`); capped at shockCap. */
+export const staticShockChance = (r: number, add = 0, counterRate = 0) =>
+  rank(r) > 0
+    ? Math.min(
+        MAGE_DEF.scale.shockCap,
+        MAGE_DEF.static.shockBase + MAGE_DEF.static.shockPer * rank(r) + Math.max(0, add) + Math.max(0, counterRate) * MAGE_DEF.scale.shockCounterMul,
+      )
+    : 0
+/** ⚡ Dota-style Purge speed multiplier: 99% slow (0.01x speed) while `purgedTurns > 0`, otherwise 1. */
+export const staticPurgeSpeedMul = (purgedTurns: number | undefined): number =>
+  (purgedTurns ?? 0) > 0 ? Math.max(0.01, 1 - MAGE_DEF.static.purgeSlow) : 1
+/** ⚡ Refresh Purge duration without shortening an active Purge. */
+export const addStaticPurge = (cur: number | undefined, turns: number = MAGE_DEF.static.purgeTurns): number =>
+  Math.max(cur ?? 0, Math.max(0, Math.round(turns)))
 /** 🔥 thorns hit (x Pm) when a monster's hit lands. */
 export const moltenThornsMul = (r: number, dmg = 1) => (rank(r) > 0 ? (MAGE_DEF.molten.thornsBase + MAGE_DEF.molten.thornsPer * rank(r)) * dmg : 0)
 /** 🔥 Flame Ward: shield gained from one burn tick (x M.ATK), limited so the whole shield stays <= wardCap of max HP. */

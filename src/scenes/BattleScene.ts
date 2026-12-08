@@ -25,7 +25,7 @@ import { canRollCrit, critPower, scaleCritMul, type CritSlot } from '../data/ski
 import { hotkeySlot, mayCast, resourceIcon, skillButtonState, slotCenter, sweepAngles, tapAction, type SkillBtnIn, type SkillBtnOut, type SkillSlot } from '../battle/skill-hud'
 import { BM_CRIT_COUNTER, BM_STANCE, KIT3, championVarMul, disarmWeak, divestMul, rogueStripCut, snatchShare, stalkerPreyAmp, stalkerResMul, preyMarkOf, preyTurnsOf, reactionOf, reactionMul, doubleCastReady, doubleCastMul, soulBurst, foresightCdCut, profLegacy, profOffMul, soulChangeShield, kingpinDebtAmp, kingpinTakeMul, stalkerMarkCap, wizCastTaken, type ProfReaction } from '../data/skill-math'
 import { branchPts } from '../data/tree'
-import { ultCdCut, condCritB3, thiefUltCondCritDmg, thiefUltCritAdd, thiefUltHitCount, thiefOnHitEff, thiefUltFinisher, thiefPoisonPerStack, poisonCapOf, poisonDefCut, slowAtLv, ablazeBlastDmg, asuraDamage, autoCost, archmageOverload, swordS1ExcessPow, swordS1On, swordMultiHitDr, swordHelixNeed, swordCullThreshold, bellMdefMul, breakChance, breakRefundMana, breaksOn, castUsesTurn, clericBasic, clericUltLights, clericUltSmash, dawnBonus, gcRootCut, dawnMul, dawnWisGain, gcPulses, glacialBarrierMax, glacialDue, glacialNovaMul, haymakerCalc, icdReady, physBase, hitBase, KIT, KIT2, MAGE_CAST, MAGE_DEF, MAGE_DEF_POWER_NONE, MAGE_PASSIVE, MAGE_S1, mageAutoMul, mageBarrierParams, mageBarrierSoak, mageDefPower, mageEquilMul, mageS1BoltCount, mageS1DebuffAmp, mageS1SnakeBonusDmg, resolveMageFusion, type MageDefPower, type MageFusionResult, type MagePrimer, magicPower, matkToPmRatio, moltenThornsMul, moltenWardGain, SAGE_S1, sageAutoChance, sageElementBenefit, sageFireChance, sageIceChance, sageLightChance, sageRodGain, staticCounterMul, staticDodgeCharges, staticShockChance, S2N, s2Cooldown, thiefBloodKingOn, thiefBossCritHeal, thiefCondLeechAdd, thiefKillHeal, thiefS1Woven, thiefStackCritAdd, debuffKinds, type DebuffFlags, poisonAt, takenAmp, ultCooldown, ultCost, rogueKnifeMul, rogueSteelMul, rogueStabAmp, rogueComboDebuff, rogueAmbushCrit } from '../data/skill-math'
+import { ultCdCut, condCritB3, thiefUltCondCritDmg, thiefUltCritAdd, thiefUltHitCount, thiefOnHitEff, thiefUltFinisher, thiefPoisonPerStack, poisonCapOf, poisonDefCut, slowAtLv, ablazeBlastDmg, addStaticPurge, asuraDamage, autoCost, archmageOverload, swordS1ExcessPow, swordS1On, swordMultiHitDr, swordHelixNeed, swordCullThreshold, bellMdefMul, breakChance, breakRefundMana, breaksOn, castUsesTurn, clericBasic, clericUltLights, clericUltSmash, dawnBonus, gcRootCut, dawnMul, dawnWisGain, gcPulses, glacialBarrierMax, glacialDue, glacialNovaMul, haymakerCalc, icdReady, physBase, hitBase, KIT, KIT2, MAGE_CAST, MAGE_DEF, MAGE_DEF_POWER_NONE, MAGE_PASSIVE, MAGE_S1, mageAutoMul, mageBarrierParams, mageBarrierSoak, mageDefPower, mageEquilMul, mageS1BoltCount, mageS1DebuffAmp, mageS1SnakeBonusDmg, resolveMageFusion, type MageDefPower, type MageFusionResult, type MagePrimer, magicPower, matkToPmRatio, moltenThornsMul, moltenWardGain, SAGE_S1, sageAutoChance, sageElementBenefit, sageFireChance, sageIceChance, sageLightChance, sageRodGain, staticCounterMul, staticDodgeCharges, staticPurgeSpeedMul, staticShockChance, S2N, s2Cooldown, thiefBloodKingOn, thiefBossCritHeal, thiefCondLeechAdd, thiefKillHeal, thiefS1Woven, thiefStackCritAdd, debuffKinds, type DebuffFlags, poisonAt, takenAmp, ultCooldown, ultCost, rogueKnifeMul, rogueSteelMul, rogueStabAmp, rogueComboDebuff, rogueAmbushCrit } from '../data/skill-math'
 import { agonyBonus, canDetonate, contaminateBossRefund, contaminateCritChance, contaminateLeechShare, detonateDmg, detonateStacks, gamblerLuckyRes, paApplies, poisonPowerBonus, poisonTickTotal, shadowWardApplies } from '../data/thief-offmeta'
 import { applyDeathMarkState, applyMistDr, applyToxicOverheal, bloodFuryDmgMul, bloodFurySelfCost, counterDefBonusDmg, deathMarkEarlyPop, deathMarkEchoDmg, deathMarkNetHpDmg, flurryStabMul, luckyReprisalAction, mobsterFlurrySlashMul, physLeechMul, pickDeathMarkTarget, s3ShieldPierceOf, shieldCutMul, shouldRecordDeathMark, swordBreakTurnsOf, swordS1Cd, swordS3BreakTurns, swordTakenMul } from '../data/passive-battle'
 import { addCard, addMat, addXp, loseXp, persist, save, trialWin, ultMode } from '../save'
@@ -137,6 +137,7 @@ interface Mon {
   mgFlux?: number // Mage B2 Flux turns
   mgPrimer?: MagePrimer | null; mgPrimerTurns?: number; mgPrimerLv?: number // Mage Skill 2 Primer
   mgCondManaTurn?: number // fightTurns when Conductive crit Mana last triggered
+  purged?: number // ⚡ Static Mirage (Dota-style Purge): hero turns left of 99% slow + continuous buff dispel
   instanceId?: string // biome hazard target id
 }
 type Element = 'lightning' | 'fire' | 'ice'
@@ -827,7 +828,7 @@ export class BattleScene extends Phaser.Scene {
   private monSpeed(m: Mon) {
     const frenzy = m.def.mini === 'hunter' && !this.isBroken(m) && m.hp < m.def.hp * BATTLE.frenzyAt ? BATTLE.frenzySpeed : 1
     const scent = this.scent(m) ? BATTLE.scentSpeed : 1 // hunter กลิ่นเลือด: the hero is low
-    return (m.def.speed ?? BATTLE.monSpeed[m.kind] ?? 10) * (m.chill > 0 ? Math.max(0.3, 0.6 - this.st.chillSlow) : 1) * Math.max(frenzy, scent) * m.speedMul
+    return (m.def.speed ?? BATTLE.monSpeed[m.kind] ?? 10) * (m.chill > 0 ? Math.max(0.3, 0.6 - this.st.chillSlow) : 1) * staticPurgeSpeedMul(m.purged) * Math.max(frenzy, scent) * m.speedMul
   }
   private scent(m: Mon) { return m.def.mini === 'hunter' && !this.isBroken(m) && this.hp > 0 && this.hp < this.st.maxHp * BATTLE.scentAt }
   /** hunter Blood Razor: a landed normal hit adds magic damage from the hero's current HP. */
@@ -1246,7 +1247,11 @@ export class BattleScene extends Phaser.Scene {
     if (this.s1Cd > 0) this.s1Cd--
     if (this.s4Cd > 0) this.s4Cd--
     if (this.boomCd > 0) this.boomCd--
-    for (const m of this.alive()) { if ((m.broken ?? 0) > 0) { m.broken!--; this.dotIcon(m) } if ((m.spBreak ?? 0) > 0) m.spBreak!-- } // ⛓️ Break & Spiral Break count hero turns
+    for (const m of this.alive()) {
+      if ((m.broken ?? 0) > 0) { m.broken!--; this.dotIcon(m) }
+      if ((m.spBreak ?? 0) > 0) m.spBreak!--
+      if ((m.purged ?? 0) > 0) { this.purgeBuffs(m); m.purged!--; this.dotIcon(m) }
+    } // ⛓️ Break, Spiral Break & ⚡ Purge count hero turns
     if (this.swGuard > 0) this.swGuard--
     if (this.swCullBuff > 0) this.swCullBuff--
     this.ultCdCutLeft = KIT.thiefUltCdCutCap; this.ultJustCast = false // P2'c Global Ult CD cap: new hero turn
@@ -1409,14 +1414,36 @@ export class BattleScene extends Phaser.Scene {
     this.shield = target
     this.floatText(HERO_X, GROUND - 100, `❄️ บาเรียน้ำแข็ง ${target}`, '#9fe3ff')
   }
-  /** ⚡ Static Mirage: on a hit or a dodge, zap the attacker (1 proc per hero turn); maybe shock it (gauge push). */
+  /** Strip all positive buffs on a monster (Dota-style Purge). Returns how many buff types were removed. */
+  private purgeBuffs(m: Mon): number {
+    let n = 0
+    if (m.shield > 0) { m.shield = 0; n++ }
+    if (m.atkUpTurns > 0) { m.atkUp = 0; m.atkUpTurns = 0; n++ }
+    if (m.reflect > 0 || m.absorb > 0 || m.stored > 0) { m.reflect = 0; m.absorb = 0; m.stored = 0; n++ }
+    if (m.vengTurns) { m.vengTurns = 0; m.vengCd = BATTLE.vengeance.cd; n++ }
+    if (m.parry) { m.parry = false; n++ }
+    if ((m.duelHealTurns ?? 0) > 0) { m.duelHeal = 0; m.duelHealTurns = 0; n++ }
+    if ((m.trueTurns ?? 0) > 0) { m.trueTurns = 0; n++ }
+    if (m.charging) { this.endMonCast(m, { text: '⚡ ขัดร่าย!', color: '#ffe94a', float: true, dy: 24 }); n++ }
+    this.dotIcon(m)
+    return n
+  }
+  /** ⚡ Static Mirage Purge (Dota-style): dispel all buffs + 99% slow + continuous dispel for `turns` hero turns. */
+  private applyPurge(m: Mon, turns: number) {
+    const stripped = this.purgeBuffs(m)
+    m.purged = addStaticPurge(m.purged, turns)
+    this.dotIcon(m)
+    const y = m.spr.y - m.spr.displayHeight - 22
+    this.floatText(m.spr.x, y, stripped > 0 ? `⚡ Purge! ช้า 99% · ล้าง ${stripped} บัฟ (${m.purged} เทิร์น)` : `⚡ Purge! ช้า 99% (${m.purged} เทิร์น)`, '#ffe94a')
+  }
+  /** ⚡ Static Mirage: on a hit or a dodge, zap the attacker (1 proc per hero turn); chance (scales with rank, WIS & Counter Rate) to Dota-Purge (99% slow + dispel all buffs for 2 hero turns). */
   private staticCounter(src?: Mon) {
     const r = this.st.mgStatic
     if (r <= 0 || !src || src.dead || !icdReady(this.fightTurns, this.mdLast.shock, MAGE_DEF.static.icdTurns)) return
     this.mdLast.shock = this.fightTurns
+    if (Math.random() < staticShockChance(r, this.mdPower.shockAdd, this.counterChance())) this.applyPurge(src, MAGE_DEF.static.purgeTurns)
     playPfx(this, 'zapYellow', src.spr.x, src.spr.y - src.spr.displayHeight * 0.4, { scale: 1.1, speed: 1.4 })
     this.withLightning(() => this.withSrc('other', () => this.strike(src, staticCounterMul(r, this.mdPower.dmg), true, '#ffe94a')))
-    if (!src.dead && Math.random() < staticShockChance(r, this.mdPower.shockAdd)) { src.gauge -= MAGE_DEF.static.shockPush; this.floatText(src.spr.x, src.spr.y - src.spr.displayHeight - 20, '⚡ ชะงัก!', '#ffe94a') }
   }
   /** 🔥 Molten Mantle + ❄️ Glacial Aegis on-hit parts (the hit landed, before the shield soaks it). */
   private mageOnHit(src: Mon) {
@@ -4824,6 +4851,7 @@ export class BattleScene extends Phaser.Scene {
     if (m.blind > 0) k++
     if ((m.mgPrimerTurns ?? 0) > 0 && !!m.mgPrimer) k++
     if ((m.mgFlux ?? 0) > 0) k++
+    if ((m.purged ?? 0) > 0) k++
     return k
   }
   /** Apply Skill 2 elemental Primer on a monster (+ Professor mark synergy). */
@@ -6512,7 +6540,7 @@ export class BattleScene extends Phaser.Scene {
     const dodged = (label: string, color: string) => {
       this.hitOut = label === 'LUCKY!' ? 'lucky' : label === 'EVADE!' ? 'evade' : 'dodge'
       this.evadeJuice(label, color)
-      if (src && !src.dead && src.def.trueSight && !(src.trueTurns ?? 0) && (src.evaded = (src.evaded ?? 0) + 1) >= src.def.trueSight.after) { // anti-AGI: it reads the hero's footwork
+      if (src && !src.dead && src.def.trueSight && !(src.trueTurns ?? 0) && !(src.purged ?? 0) && (src.evaded = (src.evaded ?? 0) + 1) >= src.def.trueSight.after) { // anti-AGI: it reads the hero's footwork
         src.evaded = 0; src.trueTurns = src.def.trueSight.turns + 1; this.dotIcon(src)
         this.time.delayedCall(350, () => this.callout(`🎯 ${src.def.name}: ตาเหยี่ยว! Hit +${FLEE_RULES.trueSightHit} ${src.def.trueSight!.turns} เทิร์น`, W / 2, 205))
       }
@@ -6605,7 +6633,7 @@ export class BattleScene extends Phaser.Scene {
     }
     if (this.st.clManaGuard > 0 && this.job.resource === 'mana') this.gainRes(n * this.st.clManaGuard * (1 + this.heroWis * KIT.clericTree.core.wisAmp)) // v86 💠 มานาพิทักษ์ (before shields)
     if (!magic && this.st.j2Reflect > 0 && src && !src.dead) this.damageMon(src, Math.max(1, Math.round(Math.min(n * this.st.j2Reflect, this.st.maxHp * BATTLE.reflectCap))), false, '#c9e0ff', true) // Crusader Reflect Shield
-    if (src?.def.vengeance && n > 0 && !src.dead && !src.vengTurns && !src.vengCd) { // death knight โล่แห่งความแค้น
+    if (src?.def.vengeance && n > 0 && !src.dead && !src.vengTurns && !src.vengCd && !(src.purged ?? 0)) { // death knight โล่แห่งความแค้น
       src.shield += n * BATTLE.vengeance.share; src.vengTurns = BATTLE.vengeance.turns; this.dotIcon(src)
       this.floatText(src.spr.x, src.spr.y - src.spr.displayHeight - 30, `🛡️ โล่แห่งความแค้น +${Math.round(n * BATTLE.vengeance.share)}`, '#c9a8ff')
     }
@@ -6718,7 +6746,7 @@ export class BattleScene extends Phaser.Scene {
   private dotIcon(m: Mon) {
     if (m.dead || !m.spr.active) return // a DoT tick or card can land after the kill: its icon text is already gone (page error 'drawImage' of null)
     if (!m.dotTxt) m.dotTxt = this.add.text(0, 0, '', { fontSize: '14px' }).setOrigin(0.5).setDepth(9500)
-    m.dotTxt.setText(`${(m.broken ?? 0) > 0 ? '⛓️' + m.broken : ''}${(m.mSilence ?? 0) > 0 ? '🤐' : ''}${m.burnTurns > 0 ? '🔥' : ''}${m.burnStacks > 0 ? '🔥' + m.burnStacks : ''}${m.hell > 0 ? '♨️' + m.hell : ''}${m.poison > 0 ? '☠️' + m.poison : ''}${m.chill > 0 ? '❄️' : ''}${(m.permafrost ?? 0) > 0 ? '💠' + m.permafrost : ''}${m.mark ? `[${PROF_ICON[m.mark]}${(m.markLayers ?? 1) > 1 ? '×' + m.markLayers : ''}]` : ''}${m.mgPrimer ? (m.mgPrimer === 'ember' ? '🌋' : m.mgPrimer === 'conductive' ? '🌩️' : '🧊') : ''}${(m.mgFlux ?? 0) > 0 ? '🌀' : ''}${(m.mgShredStacks ?? 0) > 0 ? '🕯️' + m.mgShredStacks : ''}${(m.mgMdefCutTurns ?? 0) > 0 ? '🧲' : ''}${m.ice > 0 ? '🧊' + m.ice : ''}${m.shield > 0 ? '🛡️' : ''}${m.atkUpTurns > 0 ? '💢' : ''}${m.weakTurns > 0 ? '😰' : ''}${(m.disarm ?? 0) > 0 ? '🧤' : ''}${m.armorBrk > 0 ? '🦴' : ''}${(m.sunderTurns ?? 0) > 0 ? '🕳️' : ''}${m.blind > 0 ? '🙈' : ''}${m.exposed > 0 ? '👁️' : ''}${m.wound > 0 ? '🩸' + m.wound : ''}${(m.goreTurns ?? 0) > 0 ? '🩸' : ''}${m.dagger > 0 ? '🔪' + m.dagger : ''}${m.stabMark > 0 ? '🗡️' : ''}${m.strip > 0 ? '🔓' : ''}${m.wet > 0 ? '💧' : ''}${(m.trueTurns ?? 0) > 0 ? '🎯' : ''}${m.huntMark > 0 ? '🏷️' : ''}${this.thMarkMon === m ? '🔻' + this.malice : ''}${(m.deathMark ?? 0) > 0 ? '💀' + m.deathMark : ''}${m.reflect > 0 ? '🔁' : ''}${m.stored > 0 ? '🔮' + Math.round(m.stored) : ''}`)
+    m.dotTxt.setText(`${(m.broken ?? 0) > 0 ? '⛓️' + m.broken : ''}${(m.purged ?? 0) > 0 ? '⚡' + m.purged : ''}${(m.mSilence ?? 0) > 0 ? '🤐' : ''}${m.burnTurns > 0 ? '🔥' : ''}${m.burnStacks > 0 ? '🔥' + m.burnStacks : ''}${m.hell > 0 ? '♨️' + m.hell : ''}${m.poison > 0 ? '☠️' + m.poison : ''}${m.chill > 0 ? '❄️' : ''}${(m.permafrost ?? 0) > 0 ? '💠' + m.permafrost : ''}${m.mark ? `[${PROF_ICON[m.mark]}${(m.markLayers ?? 1) > 1 ? '×' + m.markLayers : ''}]` : ''}${m.mgPrimer ? (m.mgPrimer === 'ember' ? '🌋' : m.mgPrimer === 'conductive' ? '🌩️' : '🧊') : ''}${(m.mgFlux ?? 0) > 0 ? '🌀' : ''}${(m.mgShredStacks ?? 0) > 0 ? '🕯️' + m.mgShredStacks : ''}${(m.mgMdefCutTurns ?? 0) > 0 ? '🧲' : ''}${m.ice > 0 ? '🧊' + m.ice : ''}${m.shield > 0 ? '🛡️' : ''}${m.atkUpTurns > 0 ? '💢' : ''}${m.weakTurns > 0 ? '😰' : ''}${(m.disarm ?? 0) > 0 ? '🧤' : ''}${m.armorBrk > 0 ? '🦴' : ''}${(m.sunderTurns ?? 0) > 0 ? '🕳️' : ''}${m.blind > 0 ? '🙈' : ''}${m.exposed > 0 ? '👁️' : ''}${m.wound > 0 ? '🩸' + m.wound : ''}${(m.goreTurns ?? 0) > 0 ? '🩸' : ''}${m.dagger > 0 ? '🔪' + m.dagger : ''}${m.stabMark > 0 ? '🗡️' : ''}${m.strip > 0 ? '🔓' : ''}${m.wet > 0 ? '💧' : ''}${(m.trueTurns ?? 0) > 0 ? '🎯' : ''}${m.huntMark > 0 ? '🏷️' : ''}${this.thMarkMon === m ? '🔻' + this.malice : ''}${(m.deathMark ?? 0) > 0 ? '💀' + m.deathMark : ''}${m.reflect > 0 ? '🔁' : ''}${m.stored > 0 ? '🔮' + Math.round(m.stored) : ''}`)
   }
 
   // ---------- xp / perks ----------
@@ -7821,11 +7849,19 @@ export class BattleScene extends Phaser.Scene {
       const t = sk.self ? m : allies.filter((a) => a.hp < a.def.hp * 0.8).sort((a, b) => a.hp / a.def.hp - b.hp / b.def.hp)[0]
       if (t && t.hp < t.def.hp * 0.8) { this.healMon(t, t.def.hp * this.skPow(m, sk, 0.15)); done = true }
     } else if (sk.kind === 'shield') {
-      for (const t of sk.self ? [m] : allies) { t.shield = Math.max(t.shield, Math.round(t.def.hp * this.skPow(m, sk, 0.1))); this.dotIcon(t) }
+      for (const t of sk.self ? [m] : allies) {
+        if ((t.purged ?? 0) > 0) { this.floatText(t.spr.x, t.spr.y - t.spr.displayHeight - 24, '⚡ Purge ล้างเกราะ!', '#ffe94a'); continue }
+        t.shield = Math.max(t.shield, Math.round(t.def.hp * this.skPow(m, sk, 0.1))); this.dotIcon(t)
+      }
       done = true
     } else if (sk.kind === 'warcry') {
-      if (sk.self) { m.atkUp += this.skPow(m, sk, 0.2); m.atkUpTurns = sk.turns ?? 3 }
-      else for (const t of allies) { t.atkUp = Math.max(t.atkUp, this.skPow(m, sk, 0.2)); t.atkUpTurns = Math.max(t.atkUpTurns, (sk.turns ?? 3) + (t === m ? 1 : 0)); this.dotIcon(t) }
+      if (sk.self) {
+        if ((m.purged ?? 0) > 0) this.floatText(m.spr.x, m.spr.y - m.spr.displayHeight - 24, '⚡ Purge ล้างบัฟ!', '#ffe94a')
+        else { m.atkUp += this.skPow(m, sk, 0.2); m.atkUpTurns = sk.turns ?? 3 }
+      } else for (const t of allies) {
+        if ((t.purged ?? 0) > 0) { this.floatText(t.spr.x, t.spr.y - t.spr.displayHeight - 24, '⚡ Purge ล้างบัฟ!', '#ffe94a'); continue }
+        t.atkUp = Math.max(t.atkUp, this.skPow(m, sk, 0.2)); t.atkUpTurns = Math.max(t.atkUpTurns, (sk.turns ?? 3) + (t === m ? 1 : 0)); this.dotIcon(t)
+      }
       this.dotIcon(m); done = true
     } else if (sk.kind === 'haste') { for (const t of allies) if (t !== m) t.gauge += this.skPow(m, sk, 30); done = true }
     else if (sk.kind === 'curse' && sk.fx) { this.applyFx(sk.fx, m); done = true }
@@ -7892,6 +7928,10 @@ export class BattleScene extends Phaser.Scene {
     if (p.shield) m.shield = Math.max(m.shield, Math.round(m.def.hp * p.shield))
     if (m.mp) regenMana(m.mp, m.mp.maxMana * MON_MANA.phaseRefill) // a new phase opens with a mana surge
     if (p.summon) this.summonAdds(p.summon[0], p.summon[1])
+    if ((m.purged ?? 0) > 0) {
+      const stripped = this.purgeBuffs(m)
+      if (stripped > 0) this.floatText(m.spr.x, m.spr.y - m.spr.displayHeight - 24, `⚡ Purge ล้าง ${stripped} บัฟ!`, '#ffe94a')
+    }
     this.dotIcon(m)
   }
 

@@ -162,7 +162,7 @@ export interface Stats {
   mgBarrierCut: number // Mage ult barrier -share
   barrierBoom: number // barrier breaking explodes for x M.ATK on all (>=1.6 also gauge -20)
   mgEmergency: number // 1 = first drop under 30% HP refills Mana, 2 = also barrier 2x M.ATK
-  mgStatic: number // Mage passive ⚡ Static Mirage rank 0-5 (counter-shock when hit / on dodge) — KIT.mageDef
+  mgStatic: number // Mage passive ⚡ Static Mirage rank 0-5 (counter-shock + Dota-style Purge when hit / on dodge) — MAGE_DEF.static
   mgMolten: number // Mage passive 🔥 Molten Mantle rank 0-5 (fire thorns + Burn, Flame Ward from burn ticks)
   mgGlacial: number // Mage passive ❄️ Glacial Aegis rank 0-5 (periodic ice barrier, Chill, Shatter Nova)
   mgHex: number // Mage 🕯️ มนต์ถดถอย (mage_a2): share of damage a monster hit by ศรมนต์ loses on its own hits (0 = off)

@@ -22,7 +22,7 @@ export const tree: ClassTree = {
     n('mage_core4', 'mage_core', 0, '💠', 'ปราการมานา', 3, (lv) => { const p = mageBarrierParams(pr(lv), STAT_RULES.start); return `Passive: Mana รับดาเมจแทน HP ${pc(p.absorbPct)} (${p.dmgPerMana.toFixed(1)} Dmg/Mana · WIS เสริมสูงสุด +${MAGE_BARRIER.wisEffCap.toFixed(1)} · เหลือพื้น ${pc(p.floorPct)} Max Mana)` }, (lv) => ({ mgBarrierRank: pr(lv) })),
     {
       ...n('mage_bar_l', 'mage_core', 1, '⚡', 'อาภรณ์อัสนี', 3,
-        (lv) => `เลือกได้ 1 ธาตุ · 🛡️ อาภรณ์อัสนี: เริ่มทุกเวฟ หลบแน่นอน ${staticDodgeCharges(pr(lv))} ครั้ง · โดนตี/หลบสำเร็จ ช็อตสวน ${pc(staticCounterMul(pr(lv)))} ของเวท ${pc(staticShockChance(pr(lv)))} ทำศัตรูชะงัก (${D.static.icdTurns} ครั้ง/เทิร์น) · สเกลตาม INT/WIS/Base Lv`,
+        (lv) => `เลือกได้ 1 ธาตุ · 🛡️ อาภรณ์อัสนี: เริ่มทุกเวฟ หลบแน่นอน ${staticDodgeCharges(pr(lv))} ครั้ง · โดนตี/หลบสำเร็จ ช็อตสวน ${pc(staticCounterMul(pr(lv)))} ของเวท · ${pc(staticShockChance(pr(lv)))} Purge (ช้าลง ${pc(D.static.purgeSlow)} + ล้างบัฟทั้งหมด ${D.static.purgeTurns} เทิร์น · ${D.static.icdTurns} ครั้ง/เทิร์น) · โอกาสสเกลตาม Counter Rate (+${pc(D.scale.shockCounterMul)} ของ Counter) / WIS · ดาเมจสเกลตาม INT/Base Lv`,
         (lv) => ({ mgStatic: pr(lv) })),
       parent: 'mage_core4',
       exclusiveGroup: 'mage_barrier',

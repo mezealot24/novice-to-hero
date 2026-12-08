@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { glacialBarrierMax, glacialDue, glacialNovaMul, icdReady, MAGE_DEF, mageDefPower, moltenThornsMul, moltenWardGain, staticCounterMul, staticDodgeCharges, staticShockChance } from '../src/data/skill-math'
+import { addStaticPurge, glacialBarrierMax, glacialDue, glacialNovaMul, icdReady, MAGE_DEF, mageDefPower, moltenThornsMul, moltenWardGain, staticCounterMul, staticDodgeCharges, staticPurgeSpeedMul, staticShockChance } from '../src/data/skill-math'
 import { STAT_RULES } from '../src/data/meta/stat-spec'
 import { tree } from '../src/data/trees/mage'
 import { lockReason, TREE } from '../src/data/tree'
@@ -10,6 +10,7 @@ const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} !
 test('rank 0 is a no-op for every mage passive', () => {
   assert.equal(staticCounterMul(0), 0)
   assert.equal(staticShockChance(0), 0)
+  assert.equal(staticShockChance(0, 0.25, 0.8), 0)
   assert.equal(moltenThornsMul(0), 0)
   assert.equal(moltenWardGain(0, 100, 1000, 0), 0)
   assert.equal(glacialBarrierMax(0, 1000, 100), 0)
@@ -18,8 +19,8 @@ test('rank 0 is a no-op for every mage passive', () => {
 })
 
 test('doc formulas at rank 1 and 5', () => {
-  near(staticCounterMul(1), 0.47); near(staticCounterMul(5), 0.95)
-  near(staticShockChance(1), 0.37); near(staticShockChance(5), 0.65)
+  near(staticCounterMul(1), 0.65); near(staticCounterMul(5), 1.45)
+  near(staticShockChance(1), 0.38); near(staticShockChance(5), 0.70)
   near(moltenThornsMul(1), 0.55); near(moltenThornsMul(5), 1.15)
   near(glacialNovaMul(1), 0.6); near(glacialNovaMul(5), 1.2)
   assert.equal(glacialBarrierMax(1, 1000, 100), 120) // 1000x8% + 100x40%
@@ -187,3 +188,36 @@ test('mage_bar_* children require mage_core4 parent and enforce choosing only 1 
   assert.match(lockReason({ mage_core4: 1, mage_bar_i: 3 }, 'mage', barL), /เลือก "เกราะน้ำแข็งนิรันดร์" ไปแล้ว/)
   assert.match(lockReason({ mage_core4: 1, mage_bar_i: 3 }, 'mage', barF), /เลือก "เกราะน้ำแข็งนิรันดร์" ไปแล้ว/)
 })
+
+test('⚡ Static Mirage Purge: each level increases damage and chance, Counter Rate scales chance up to cap', () => {
+  for (let lv = 1; lv < 5; lv++) {
+    assert.ok(staticCounterMul(lv + 1) > staticCounterMul(lv), `damage grows Lv ${lv} -> ${lv + 1}`)
+    assert.ok(staticShockChance(lv + 1) > staticShockChance(lv), `purge chance grows Lv ${lv} -> ${lv + 1}`)
+  }
+  const base = staticShockChance(2)
+  const withCtr = staticShockChance(2, 0, 0.4)
+  near(withCtr, base + 0.4 * MAGE_DEF.scale.shockCounterMul)
+  assert.ok(withCtr > base)
+  assert.equal(staticShockChance(2, 0, -0.5), base) // negative counter rate clamps to 0
+  near(staticShockChance(5, 0.25, 1.5), MAGE_DEF.scale.shockCap) // capped at shockCap
+  assert.equal(staticShockChance(0, 0.25, 1.5), 0) // rank 0 stays 0
+})
+
+test('⚡ Static Mirage Purge: 99% slow speed multiplier, 2-turn duration, and tooltip copy', () => {
+  near(MAGE_DEF.static.purgeSlow, 0.99)
+  assert.equal(MAGE_DEF.static.purgeTurns, 2)
+  assert.equal(staticPurgeSpeedMul(undefined), 1)
+  assert.equal(staticPurgeSpeedMul(0), 1)
+  near(staticPurgeSpeedMul(2), 0.01)
+  near(staticPurgeSpeedMul(1), 0.01)
+  assert.equal(addStaticPurge(undefined), 2)
+  assert.equal(addStaticPurge(1, 2), 2)
+  assert.equal(addStaticPurge(3, 2), 3) // never shortens an active purge
+
+  const barL = TREE.find((x) => x.id === 'mage_bar_l')!
+  const d1 = barL.desc(1)
+  const d5 = barL.desc(5)
+  assert.ok(d1.includes('Purge') && d1.includes('99%') && d1.includes('2 เทิร์น') && d1.includes('Counter Rate'))
+  assert.ok(d5.includes('145%') && d5.includes('70%'))
+})
+
