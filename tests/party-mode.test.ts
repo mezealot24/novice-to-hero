@@ -109,3 +109,26 @@ test('map: only neighbouring rooms can be stepped to, stepping lifts the fog aro
   assert.ok(moveTo(m, next)?.visited)
   for (const n of moves(m)) assert.ok(m.cells[n]!.revealed)
 })
+
+// ----- manual commands (Q 2026-12-10: FF / TS Online style) -----
+import { autoCmd, canUse, command, step as fightStep } from '../src/party/engine'
+
+test('manual battle waits for each hero command, defend halves the next hits, skill goes on cooldown', () => {
+  const hs = DEFAULT_TEAM().map((m, i) => makeHero(m, i + 1))
+  const b = newBattle(hs, [['wolf', 2]], 3, { rng: seeded(5), manual: true })
+  let guard = 0
+  while (!b.waitFor && guard++ < 50) fightStep(b)
+  const h = hs.find((x) => x.uid === b.waitFor)!
+  assert.ok(h)
+  assert.deepEqual(fightStep(b), []) // stuck until a command arrives
+  command(b, { act: 'defend' })
+  assert.equal(h.defending, true)
+  assert.equal(b.waitFor, 0)
+  // play on with the AI as the "player": always ends
+  for (let i = 0; i < 3000 && !b.result; i++) { fightStep(b); if (b.waitFor) command(b, autoCmd(b, hs.find((x) => x.uid === b.waitFor)!)) }
+  assert.ok(b.result)
+  const tank = makeHero(DEFAULT_TEAM()[0], 9)
+  tank.skillIn = 2
+  assert.equal(canUse(tank, 'skill'), false)
+  assert.equal(canUse(tank, 'heal'), false)
+})

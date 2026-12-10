@@ -44,6 +44,7 @@ export interface Hero extends Base {
   st: Stats
   skillIn: number // own turns until the class skill is up again
   dmgMul: number // run buffs (shrine)
+  defending: boolean // 🛡 ตั้งรับ: takes PARTY.defendCut less until its next turn
   shieldIn: number // healer: own turns until the party shield is up again
 }
 export interface Mon extends Base {
@@ -62,7 +63,7 @@ export interface Mon extends Base {
 }
 export type Fighter = Hero | Mon
 
-export type EvKind = 'hit' | 'miss' | 'heal' | 'shield' | 'taunt' | 'charge' | 'slam' | 'break' | 'down' | 'summon' | 'phase' | 'skill'
+export type EvKind = 'ready' | 'hit' | 'miss' | 'heal' | 'shield' | 'taunt' | 'charge' | 'slam' | 'break' | 'down' | 'summon' | 'phase' | 'skill'
 export interface Ev {
   k: EvKind
   src: number
@@ -81,6 +82,8 @@ export interface Battle {
   result?: 'win' | 'lose' | 'timeout'
   nextUid: number
   xp: number // EXP of the monsters killed so far
+  manual: boolean // the player picks each hero's command (Q 2026-12-10: FF / TS Online style)
+  waitFor: number // hero uid whose command the battle waits for, 0 = none
 }
 
 const heroSpeed = (st: Stats) => BATTLE.heroSpeed * (Math.max(0.6, st.aspd) / PLAYER.aspd)
@@ -93,7 +96,7 @@ export function makeHero(member: PartyMember, uid: number): Hero {
     name: member.name, icon: `${RACES[member.race].icon}${JOBS[member.job].icon}`,
     maxHp: Math.round(st.maxHp), hp: Math.round(st.maxHp), shield: 0,
     speed: heroSpeed(st), gauge: 0, dead: false, turns: 0,
-    skillIn: kitOf(member).skill.every, shieldIn: 1, dmgMul: 1,
+    skillIn: kitOf(member).skill.every, shieldIn: 1, dmgMul: 1, defending: false,
   }
 }
 
@@ -109,8 +112,8 @@ export function makeMon(kind: MonsterKind, lv: number, uid: number, rng: Rng): M
   }
 }
 
-export function newBattle(heroes: Hero[], spawn: [MonsterKind, number][], lv: number, o: { turnLimit?: number; boss?: boolean; rng: Rng; extra?: number; monDmg?: number }): Battle {
-  const b: Battle = { heroes, mons: [], rng: o.rng, tick: 0, turnLimit: o.turnLimit ?? (o.boss ? BATTLE.bossTurnLimit : BATTLE.turnLimit), nextUid: 100, xp: 0 }
+export function newBattle(heroes: Hero[], spawn: [MonsterKind, number][], lv: number, o: { turnLimit?: number; boss?: boolean; rng: Rng; extra?: number; monDmg?: number; manual?: boolean }): Battle {
+  const b: Battle = { heroes, mons: [], rng: o.rng, tick: 0, turnLimit: o.turnLimit ?? (o.boss ? BATTLE.bossTurnLimit : BATTLE.turnLimit), nextUid: 100, xp: 0, manual: !!o.manual, waitFor: 0 }
   const list = spawn.flatMap(([k, n]) => Array.from({ length: n }, () => k))
   if (!o.boss && list.length) for (let i = 0; i < (o.extra ?? PARTY.extraPerWave); i++) list.push(list[0])
   for (const k of list) { const m = makeMon(k, lv, b.nextUid++, b.rng); m.dmgMul *= o.monDmg ?? 1; b.mons.push(m) }
@@ -154,7 +157,7 @@ function dealToMon(b: Battle, h: Hero, m: Mon, n: number, ev: Ev[], tag: string,
 function monHit(b: Battle, m: Mon, h: Hero, raw: number, magic: boolean, ev: Ev[], tag: string, canFlee = true) {
   if (!magic && canFlee && b.rng() > hitChance(m.def.hit ?? 15, h.st.flee)) { ev.push({ k: 'miss', src: m.uid, dst: h.uid, text: `${h.name} หลบ ${tag}` }); return }
   const cr = b.rng() < monCritRate(m.def.crit ?? 0, h.st.critShield) ? BATTLE.monCritMul : 1
-  let n = (magic ? raw * cr * (1 - h.st.mdef) : afterDef(raw * cr, h.st.def)) * (1 - (h.kit.guardDr ?? 0))
+  let n = (magic ? raw * cr * (1 - h.st.mdef) : afterDef(raw * cr, h.st.def)) * (1 - (h.kit.guardDr ?? 0)) * (h.defending ? 1 - PARTY.defendCut : 1)
   n = Math.max(1, Math.round(n))
   dealToHero(b, m, h, n, ev, tag, cr > 1)
   if (m.def.lifesteal && !m.dead) m.hp = Math.min(m.maxHp, m.hp + Math.round(n * m.def.lifesteal))
@@ -288,50 +291,91 @@ function tryBreak(b: Battle, h: Hero, m: Mon, ev: Ev[]) {
   }
 }
 
-function healTurn(b: Battle, h: Hero, ev: Ev[]): boolean {
-  const H = h.kit.heal!
-  const low = lowestHp(b)
-  if (low && low.hp < low.maxHp * H.at) {
-    const n = Math.round((hitBase(h.st, true).hi * H.mul + low.maxHp * H.pctMaxHp) * (1 + h.st.healAmp))
-    low.hp = Math.min(low.maxHp, low.hp + n)
-    for (const m of alive(b.mons)) m.threat.set(h.uid, (m.threat.get(h.uid) ?? 0) + n * PARTY.healThreat)
-    ev.push({ k: 'heal', src: h.uid, dst: low.uid, n, text: `${h.name} ✨ ฟื้นฟู → ${low.name} +${n}` })
-    return true
+/** What a hero does on its turn: picked by the player (manual battles) or by autoCmd(). */
+export type Act = 'attack' | 'skill' | 'heal' | 'shield' | 'defend'
+export interface Cmd { act: Act; target?: number }
+
+/** Can this hero use this command now (class + cooldown)? */
+export function canUse(h: Hero, act: Act): boolean {
+  switch (act) {
+    case 'attack': case 'defend': return true
+    case 'skill': return h.kit.skill.mul > 0 && h.skillIn <= 0
+    case 'heal': return !!h.kit.heal
+    case 'shield': return !!h.kit.heal && h.shieldIn <= 0
   }
-  // party shield before a telegraphed slam, or on its own timer
-  if (--h.shieldIn <= 0 || alive(b.mons).some((m) => m.charging)) {
-    if (h.shieldIn > 0 && alive(b.heroes).every((x) => x.shield > 0)) return false
-    h.shieldIn = H.shieldEvery
-    const n = Math.round(hitBase(h.st, true).hi * H.shieldMul * (1 + h.st.shieldAmp))
-    for (const x of alive(b.heroes)) x.shield = Math.max(x.shield, n)
-    ev.push({ k: 'shield', src: h.uid, n, text: `${h.name} 🌟 พรแสง: โล่ทั้งทีม ${n}` })
-    return true
-  }
-  return false
 }
 
-function heroTurn(b: Battle, h: Hero, ev: Ev[]) {
-  h.turns++
-  if (h.kit.heal && healTurn(b, h, ev)) return
+/** The built-in AI (auto battle, monsters' view of a bot team, the sim). */
+export function autoCmd(b: Battle, h: Hero): Cmd {
+  const H = h.kit.heal
+  if (H) {
+    const low = lowestHp(b)
+    if (low && low.hp < low.maxHp * H.at) return { act: 'heal', target: low.uid }
+    const casting = alive(b.mons).some((m) => m.charging)
+    if (canUse(h, 'shield') || (casting && !alive(b.heroes).every((x) => x.shield > 0))) return { act: 'shield' }
+  }
   const t = heroTarget(b, h)
-  if (!t) return
+  if (!t) return { act: 'defend' }
+  if (canUse(h, 'skill') || (h.kit.skill.mul > 0 && !!h.kit.breakChance && t.charging)) return { act: 'skill', target: t.uid }
+  return { act: 'attack', target: t.uid }
+}
+
+const monById = (b: Battle, uid?: number) => alive(b.mons).find((m) => m.uid === uid)
+const heroById = (b: Battle, uid?: number) => alive(b.heroes).find((x) => x.uid === uid)
+
+/** Play a hero's command. A target that died in the meantime falls back to the AI's pick. */
+export function doCmd(b: Battle, h: Hero, c: Cmd, ev: Ev[]) {
+  h.defending = false
   const K = h.kit.skill
-  const skillReady = --h.skillIn <= 0 || (!!h.kit.breakChance && t.charging)
-  if (skillReady && K.mul > 0) {
-    h.skillIn = K.every
-    if (h.kit.tauntTurns) {
-      for (const m of alive(b.mons)) { m.tauntBy = h.uid; m.tauntTurns = h.kit.tauntTurns; m.threat.set(h.uid, (m.threat.get(h.uid) ?? 0) + PARTY.tauntThreat) }
-      ev.push({ k: 'taunt', src: h.uid, text: `${h.name} ${K.icon} ${K.name}! มอนทุกตัวหันมาหา` })
-      heroHit(b, h, t, K.mul, h.kit.magic, ev, K.name)
+  switch (c.act) {
+    case 'defend':
+      h.defending = true
+      ev.push({ k: 'skill', src: h.uid, text: `${h.name} 🛡 ตั้งรับ` })
+      return
+    case 'heal': {
+      const H = h.kit.heal!, low = heroById(b, c.target) ?? lowestHp(b)
+      if (!low) return
+      const n = Math.round((hitBase(h.st, true).hi * H.mul + low.maxHp * H.pctMaxHp) * (1 + h.st.healAmp))
+      low.hp = Math.min(low.maxHp, low.hp + n)
+      for (const m of alive(b.mons)) m.threat.set(h.uid, (m.threat.get(h.uid) ?? 0) + n * PARTY.healThreat)
+      ev.push({ k: 'heal', src: h.uid, dst: low.uid, n, text: `${h.name} ✨ ฟื้นฟู → ${low.name} +${n}` })
       return
     }
-    ev.push({ k: 'skill', src: h.uid, dst: t.uid, text: `${h.name} ${K.icon} ${K.name}` })
-    const targets = h.kit.aoe ? alive(b.mons) : [t]
-    for (const m of targets) { if (heroHit(b, h, m, K.mul, h.kit.magic, ev, K.name) > 0) tryBreak(b, h, m, ev) }
-    return
+    case 'shield': {
+      h.shieldIn = h.kit.heal!.shieldEvery
+      const n = Math.round(hitBase(h.st, true).hi * h.kit.heal!.shieldMul * (1 + h.st.shieldAmp))
+      for (const x of alive(b.heroes)) x.shield = Math.max(x.shield, n)
+      ev.push({ k: 'shield', src: h.uid, n, text: `${h.name} 🌟 พรแสง: โล่ทั้งทีม ${n}` })
+      return
+    }
+    case 'skill': {
+      const t = monById(b, c.target) ?? heroTarget(b, h)
+      if (!t) return
+      h.skillIn = K.every
+      if (h.kit.tauntTurns) {
+        for (const m of alive(b.mons)) { m.tauntBy = h.uid; m.tauntTurns = h.kit.tauntTurns; m.threat.set(h.uid, (m.threat.get(h.uid) ?? 0) + PARTY.tauntThreat) }
+        ev.push({ k: 'taunt', src: h.uid, text: `${h.name} ${K.icon} ${K.name}! มอนทุกตัวหันมาหา` })
+        heroHit(b, h, t, K.mul, h.kit.magic, ev, K.name)
+        return
+      }
+      ev.push({ k: 'skill', src: h.uid, dst: t.uid, text: `${h.name} ${K.icon} ${K.name}` })
+      for (const m of h.kit.aoe ? alive(b.mons) : [t]) if (heroHit(b, h, m, K.mul, h.kit.magic, ev, K.name) > 0) tryBreak(b, h, m, ev)
+      return
+    }
+    case 'attack': {
+      const t = monById(b, c.target) ?? heroTarget(b, h)
+      if (!t) return
+      heroHit(b, h, t, h.kit.basicMul, h.kit.magic, ev, 'โจมตี')
+      if (h.kit.doubleHit && !t.dead && b.rng() < h.kit.doubleHit) heroHit(b, h, t, h.kit.basicMul, h.kit.magic, ev, 'ซ้ำ')
+    }
   }
-  heroHit(b, h, t, h.kit.basicMul, h.kit.magic, ev, 'โจมตี')
-  if (h.kit.doubleHit && !t.dead && b.rng() < h.kit.doubleHit) heroHit(b, h, t, h.kit.basicMul, h.kit.magic, ev, 'ซ้ำ')
+}
+
+/** Start of a hero's turn: cooldowns tick. */
+function heroTurnStart(h: Hero) {
+  h.turns++
+  h.skillIn--
+  h.shieldIn--
 }
 
 // ---------- loop ----------
@@ -343,7 +387,7 @@ function settle(b: Battle) {
 
 /** Advance to the next action and play it. Returns what happened (empty once the fight is over). */
 export function step(b: Battle): Ev[] {
-  if (b.result) return []
+  if (b.result || b.waitFor) return []
   const all: Fighter[] = [...alive(b.heroes), ...alive(b.mons)]
   // fill gauges until someone reaches 100 (fewest ticks), ties: heroes first, then by uid
   let need = Infinity
@@ -353,14 +397,28 @@ export function step(b: Battle): Ev[] {
   const actor = all.filter((f) => f.gauge >= 100).sort((a, c) => c.gauge - a.gauge || (a.side === c.side ? a.uid - c.uid : a.side === 'hero' ? -1 : 1))[0]
   actor.gauge -= 100
   const ev: Ev[] = []
-  if (actor.side === 'hero') heroTurn(b, actor, ev)
-  else monTurn(b, actor, ev)
+  if (actor.side === 'hero') {
+    heroTurnStart(actor)
+    if (b.manual) { b.waitFor = actor.uid; return [{ k: 'ready', src: actor.uid, text: `ตาของ ${actor.name}` }] }
+    doCmd(b, actor, autoCmd(b, actor), ev)
+  } else monTurn(b, actor, ev)
+  settle(b)
+  return ev
+}
+
+/** Manual battles: play the command of the hero the battle waits for. */
+export function command(b: Battle, c: Cmd): Ev[] {
+  const h = heroById(b, b.waitFor)
+  b.waitFor = 0
+  if (!h || b.result) return []
+  const ev: Ev[] = []
+  doCmd(b, h, canUse(h, c.act) ? c : autoCmd(b, h), ev)
   settle(b)
   return ev
 }
 
 export function runToEnd(b: Battle, maxSteps = 5000): Battle {
-  for (let i = 0; i < maxSteps && !b.result; i++) step(b)
+  for (let i = 0; i < maxSteps && !b.result; i++) { step(b); if (b.waitFor) { const h = heroById(b, b.waitFor)!; command(b, autoCmd(b, h)) } }
   if (!b.result) b.result = 'timeout'
   return b
 }

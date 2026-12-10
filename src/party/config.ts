@@ -73,6 +73,8 @@ export const PARTY = {
   healThreat: 0.5,
   /** taunt adds this much flat threat on top of locking targets */
   tauntThreat: 50,
+  /** 🛡 ตั้งรับ (defend command): damage taken until the hero's next turn x (1 - this) */
+  defendCut: 0.5,
   /** monster summon skills stop at this many monsters on the field */
   maxMons: 6,
   /** random start gauge (0..x) so a wave never acts in lockstep */
