@@ -12,6 +12,7 @@ import { GemShopScene } from './scenes/GemShopScene'
 import { BattleScene } from './scenes/BattleScene'
 import { JobScene } from './scenes/JobScene'
 import { CloudScene } from './scenes/CloudScene'
+import { PartyScene } from './party/PartyScene'
 import { liveInfo, loadLiveConfig } from './live-config'
 import { initAnalytics, setAnalyticsContext, type Props } from './analytics'
 import { load } from './save'
@@ -51,7 +52,7 @@ async function boot() {
     physics: { default: 'arcade', arcade: { debug: false } },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     input: { activePointers: 3 },
-    scene: [BootScene, TitleScene, CreateScene, HubScene, CharacterScene, ShopScene, ForgeScene, GemShopScene, CloudScene, JobScene, BattleScene, DungeonScene],
+    scene: [BootScene, TitleScene, CreateScene, HubScene, CharacterScene, ShopScene, ForgeScene, GemShopScene, CloudScene, JobScene, BattleScene, DungeonScene, PartyScene],
   })
   // handle for automated playtests
   ;(window as unknown as { __nth: Phaser.Game }).__nth = game

@@ -101,3 +101,11 @@ export const PARTY_MAP = {
   ev: { treasureTorch: 3, treasureXp: 0.5 /* x the dungeon's first wave EXP */, restHeal: 0.4, trapPct: 0.15, shrineDmg: 0.1, eliteLv: 2, eliteExtra: 2 },
   weights: { fight: 5, elite: 1, treasure: 1.5, rest: 1, shrine: 1, trap: 1, empty: 1.5 } as Record<Exclude<CellKind, 'start' | 'boss'>, number>,
 }
+
+// ----- scene pacing (src/party/PartyScene.ts) -----
+export const PARTY_UI = {
+  actMs: 520, // one action of a round on screen
+  autoActMs: 300, // ... when Auto is on
+  endPauseMs: 700, // after the last hit, before the result / map
+  retreatXp: 1, // share of the run's EXP kept when the team walks out
+}

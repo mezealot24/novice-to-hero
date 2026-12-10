@@ -94,7 +94,7 @@ export function makeHero(member: PartyMember, uid: number): Hero {
     name: member.name, icon: `${RACES[member.race].icon}${JOBS[member.job].icon}`,
     maxHp: Math.round(st.maxHp), hp: Math.round(st.maxHp), shield: 0,
     speed: heroSpeed(st), dead: false, turns: 0,
-    skillIn: kitOf(member).skill.every, shieldIn: 1, dmgMul: 1, defending: false,
+    skillIn: 1, shieldIn: 1, dmgMul: 1, defending: false,
   }
 }
 
