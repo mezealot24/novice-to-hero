@@ -4,12 +4,12 @@ import { PARTY } from '../src/party/config'
 import { makeHero, newBattle, pickTarget, runToEnd, seeded } from '../src/party/engine'
 import { DEFAULT_TEAM, gainXp, makeMember, styleStats, toStatsInput } from '../src/party/roster'
 import { normalize } from '../src/party/save'
-import { simRun } from '../src/party/run'
+import { simExpedition } from '../src/party/expedition'
 import { STAT_RULES } from '../src/data/meta'
 
-const winRate = (team: () => ReturnType<typeof DEFAULT_TEAM>, dg = 'd2', n = 100) => {
+const winRate = (team: () => ReturnType<typeof DEFAULT_TEAM>, dg = 'd2', n = 100, lv = PARTY.startBaseLv) => {
   let w = 0
-  for (let s = 1; s <= n; s++) if (simRun(team(), dg, seeded(s)).over === 'clear') w++
+  for (let s = 1; s <= n; s++) if (simExpedition(team().map((m) => ({ ...m, baseLevel: lv })), dg, seeded(s)).over === 'clear') w++
   return w / n
 }
 
@@ -58,15 +58,54 @@ test('a fight always ends (win / lose / timeout)', () => {
   }
 })
 
-test('D1 is a warm-up for a fresh team', () => {
-  assert.ok(winRate(DEFAULT_TEAM, 'd1', 30) >= 0.95)
+test('D1 expedition is a warm-up for a fresh team', () => {
+  assert.ok(winRate(DEFAULT_TEAM, 'd1', 30) >= 0.9)
 })
 
-test('roles matter on D2 (start Lv): tank + healer + dps clears, no healer / 3 dps mostly fail', () => {
-  const full = winRate(DEFAULT_TEAM)
-  const noHeal = winRate(() => [makeMember('a', 'dwarf', 'swordsman'), makeMember('b', 'orc', 'thief'), makeMember('c', 'elf', 'mage')])
-  const dps = winRate(() => [makeMember('a', 'elf', 'mage'), makeMember('b', 'orc', 'thief'), makeMember('c', 'elf', 'archer')])
-  console.log(`D2 clear rate @Lv${PARTY.startBaseLv}: tank/heal/mage ${full}, no healer ${noHeal}, 3 dps ${dps}`)
-  assert.ok(full >= 0.7, `balanced team ${full}`)
-  assert.ok(noHeal <= 0.3 && dps <= 0.1, `no healer ${noHeal}, 3 dps ${dps}`)
+test('roles matter on a D2 expedition (Lv 8): tank + healer + dps clears, no healer / 3 dps mostly fail', () => {
+  const full = winRate(DEFAULT_TEAM, 'd2', 100, 8)
+  const noHeal = winRate(() => [makeMember('a', 'dwarf', 'swordsman'), makeMember('b', 'orc', 'thief'), makeMember('c', 'elf', 'mage')], 'd2', 100, 8)
+  const dps = winRate(() => [makeMember('a', 'elf', 'mage'), makeMember('b', 'orc', 'thief'), makeMember('c', 'elf', 'archer')], 'd2', 100, 8)
+  console.log(`D2 expedition clear rate @Lv8: tank/heal/mage ${full}, no healer ${noHeal}, 3 dps ${dps}`)
+  assert.ok(full >= 0.5, `balanced team ${full}`)
+  assert.ok(noHeal <= 0.2 && dps <= 0.05, `no healer ${noHeal}, 3 dps ${dps}`)
+})
+
+test('torch: every step burns 1, treasure refills, 0 = dark', () => {
+  const e = startExpedition(DEFAULT_TEAM(), 'd1', seeded(3))
+  const t0 = e.torch
+  step(e, moves(e.map)[0])
+  assert.ok(e.torch === t0 - 1 || e.torch > t0 - 1) // treasure may refill
+  e.torch = 0
+  assert.equal(dark(e), true)
+})
+
+// ----- map (grid + fog) -----
+import { distances, makeMap, moves, moveTo } from '../src/party/map'
+import { dark, startExpedition, step } from '../src/party/expedition'
+import { DUNGEONS } from '../src/data/game-data'
+
+test('map: every room reachable, one start + one boss, boss is the farthest room, fog only around the team', () => {
+  for (let s = 1; s <= 50; s++) {
+    const m = makeMap(DUNGEONS[1], seeded(s))
+    const rooms = m.cells.map((c, i) => (c ? i : -1)).filter((i) => i >= 0)
+    assert.equal(rooms.length, 12)
+    const d = distances(m, m.at)
+    assert.ok(rooms.every((i) => d[i] >= 0))
+    assert.equal(rooms.filter((i) => m.cells[i]!.kind === 'start').length, 1)
+    const boss = rooms.filter((i) => m.cells[i]!.kind === 'boss')
+    assert.equal(boss.length, 1)
+    assert.equal(d[boss[0]], Math.max(...rooms.map((i) => d[i])))
+    assert.ok(rooms.every((i) => m.cells[i]!.revealed === (i === m.at || moves(m).includes(i))))
+    for (const i of rooms) { const c = m.cells[i]!; if (c.kind === 'fight' || c.kind === 'elite') assert.ok(!DUNGEONS[1].rooms[c.room!].boss) }
+  }
+})
+
+test('map: only neighbouring rooms can be stepped to, stepping lifts the fog around', () => {
+  const m = makeMap(DUNGEONS[0], seeded(7))
+  const far = m.cells.findIndex((c, i) => c && !moves(m).includes(i) && i !== m.at)
+  assert.equal(moveTo(m, far), undefined)
+  const next = moves(m)[0]
+  assert.ok(moveTo(m, next)?.visited)
+  for (const n of moves(m)) assert.ok(m.cells[n]!.revealed)
 })

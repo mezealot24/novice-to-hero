@@ -43,6 +43,7 @@ export interface Hero extends Base {
   kit: PartyKit
   st: Stats
   skillIn: number // own turns until the class skill is up again
+  dmgMul: number // run buffs (shrine)
   shieldIn: number // healer: own turns until the party shield is up again
 }
 export interface Mon extends Base {
@@ -92,7 +93,7 @@ export function makeHero(member: PartyMember, uid: number): Hero {
     name: member.name, icon: `${RACES[member.race].icon}${JOBS[member.job].icon}`,
     maxHp: Math.round(st.maxHp), hp: Math.round(st.maxHp), shield: 0,
     speed: heroSpeed(st), gauge: 0, dead: false, turns: 0,
-    skillIn: kitOf(member).skill.every, shieldIn: 1,
+    skillIn: kitOf(member).skill.every, shieldIn: 1, dmgMul: 1,
   }
 }
 
@@ -108,11 +109,11 @@ export function makeMon(kind: MonsterKind, lv: number, uid: number, rng: Rng): M
   }
 }
 
-export function newBattle(heroes: Hero[], spawn: [MonsterKind, number][], lv: number, o: { turnLimit?: number; boss?: boolean; rng: Rng; extra?: number }): Battle {
+export function newBattle(heroes: Hero[], spawn: [MonsterKind, number][], lv: number, o: { turnLimit?: number; boss?: boolean; rng: Rng; extra?: number; monDmg?: number }): Battle {
   const b: Battle = { heroes, mons: [], rng: o.rng, tick: 0, turnLimit: o.turnLimit ?? (o.boss ? BATTLE.bossTurnLimit : BATTLE.turnLimit), nextUid: 100, xp: 0 }
   const list = spawn.flatMap(([k, n]) => Array.from({ length: n }, () => k))
   if (!o.boss && list.length) for (let i = 0; i < (o.extra ?? PARTY.extraPerWave); i++) list.push(list[0])
-  for (const k of list) b.mons.push(makeMon(k, lv, b.nextUid++, b.rng))
+  for (const k of list) { const m = makeMon(k, lv, b.nextUid++, b.rng); m.dmgMul *= o.monDmg ?? 1; b.mons.push(m) }
   for (const h of heroes) h.gauge = Math.floor(b.rng() * PARTY.heroStartGauge)
   return b
 }
@@ -130,7 +131,7 @@ function heroHit(b: Battle, h: Hero, m: Mon, mul: number, magic: boolean, ev: Ev
   if (!magic && !c && b.rng() > hitChance(h.st.hit, m.def.flee ?? 5)) { ev.push({ k: 'miss', src: h.uid, dst: m.uid, text: `${h.name} ${tag} พลาด` }); return 0 }
   if (!magic && m.def.luckyDodge && b.rng() < m.def.luckyDodge) { ev.push({ k: 'miss', src: h.uid, dst: m.uid, text: `${m.name} หลบ!` }); return 0 }
   const hb = hitBase(h.st, magic)
-  const raw = (c ? hb.hi * h.st.critMul : hb.lo + (hb.hi - hb.lo) * b.rng()) * mul
+  const raw = (c ? hb.hi * h.st.critMul : hb.lo + (hb.hi - hb.lo) * b.rng()) * mul * h.dmgMul
   const n = Math.max(1, Math.round(magic ? raw * (1 - (m.def.mdef ?? 0)) : afterDef(raw, m.def.def ?? 0)))
   dealToMon(b, h, m, n, ev, tag, c)
   return n

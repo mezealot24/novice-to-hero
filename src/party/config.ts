@@ -60,7 +60,7 @@ export const PARTY = {
   /** x race growth weight when spending points "in the race's style" */
   raceStyleWeight: 2,
   /** monsters were tuned for one hero: party HP normaliser + one extra monster per wave (doc §4.6) */
-  // 2026-12-09 sim (node, 200 seeds, Lv 6, D2): tank+heal+mage 82% · no healer 2% · 3 dps 0% (tests/party-mode.test.ts)
+  // 2026-12-10 sim (node, grid expedition bot, 200 seeds, D2 @Lv 8): tank+heal+mage 66% · no healer 6% · 3 dps 0% (tests/party-mode.test.ts)
   monHp: 1.3,
   bossHp: 0.9, // bosses already carry their own HP scale (mon-stats monHpScale): a smaller party normaliser
   monDmg: 2,
@@ -71,9 +71,6 @@ export const PARTY = {
   baseThreat: 30,
   /** healing makes this much threat (x the healer's threatMul) */
   healThreat: 0.5,
-  /** between rooms: living heroes heal this share of max HP, knocked-out heroes come back with `reviveHp` */
-  restHeal: 0.35,
-  reviveHp: 0.25,
   /** taunt adds this much flat threat on top of locking targets */
   tauntThreat: 50,
   /** monster summon skills stop at this many monsters on the field */
@@ -83,4 +80,23 @@ export const PARTY = {
   heroStartGauge: 30,
   /** M0 dungeons, unlocked in order (D3+ needs gear: party M1) */
   dungeons: ['d1', 'd2'] as string[],
+}
+
+// ----- map (Q 2026-12-10: grid + fog, src/party/map.ts) -----
+export type CellKind = 'start' | 'fight' | 'elite' | 'treasure' | 'rest' | 'shrine' | 'trap' | 'empty' | 'boss'
+export const PARTY_MAP = {
+  cols: 5,
+  rows: 4,
+  rooms: 12,
+  /** random walk: chance to jump to a random carved room (more branches) instead of going on (longer corridors) */
+  branch: 0.35,
+  /** what a room (not start / boss) hides */
+  /** 🔦 torch (Q 2026-12-10): every step costs 1; at 0 it is dark: monsters hit harder but give more EXP */
+  torchStart: 8,
+  torchMax: 12,
+  darkDmg: 1.3,
+  darkXp: 1.5,
+  /** what each event does */
+  ev: { treasureTorch: 3, treasureXp: 0.5 /* x the dungeon's first wave EXP */, restHeal: 0.4, trapPct: 0.15, shrineDmg: 0.1, eliteLv: 2, eliteExtra: 2 },
+  weights: { fight: 5, elite: 1, treasure: 1.5, rest: 1, shrine: 1, trap: 1, empty: 1.5 } as Record<Exclude<CellKind, 'start' | 'boss'>, number>,
 }
