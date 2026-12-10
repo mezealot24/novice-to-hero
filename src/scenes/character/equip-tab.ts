@@ -30,7 +30,7 @@ import {
 	wearText,
 	wornItems,
 } from "../../data/meta";
-import { ITEM_SETS, setBonuses } from "../../data/sets";
+import { setBonuses, setsCountedBy } from "../../data/sets";
 import { guardCardsOff } from "../card-guard";
 import {
 	canUnequip,
@@ -58,7 +58,7 @@ import { clip } from "./node-detail";
 
 function itemPowerBadges(s: SaveExt, it: Item): string {
 	const inSet = Boolean(
-		it.setId || ITEM_SETS.some((st) => st.memberIds?.includes(it.id)),
+		setsCountedBy(it).length > 0,
 	);
 	return `${s.awakened?.[it.id] ? "🌟" : ""}${s.imbue?.[it.id] ? "🔮" : ""}${inSet ? "🧩" : ""}`;
 }

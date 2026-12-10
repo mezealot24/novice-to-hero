@@ -48,3 +48,36 @@ test('mat convert: max by mats and by zeny', () => {
   assert.equal(convertMax(bag({ m_d3: 10 }, 0), 'm_d3', 'down'), 10)
   assert.equal(convertMax(bag({}), 'm_d1', 'down'), 0)
 })
+
+test('mat convert chain: any target dungeon = the same one-step trades in a row (rates, fees, no loop)', async () => {
+  const { chainQuote, chainMax, convertChain, convertTargets } = await import('../src/data/mat-convert')
+  assert.deepEqual(convertTargets('m_d3').length, 13)
+  assert.ok(!convertTargets('m_d3').includes('m_d3') && convertTargets('m_d3').every((x) => x.startsWith('m_')))
+  assert.deepEqual(convertTargets(TAINT_MAT), [])
+  assert.equal(chainQuote('m_d3', 'b_d4'), null) // common never becomes boss
+  // one step = the old quote
+  assert.deepEqual(chainQuote('m_d3', 'm_d4', 2), convertQuote('m_d3', 'up', 2))
+  assert.deepEqual(chainQuote('m_d12', 'm_d11', 3), convertQuote('m_d12', 'down', 3))
+  // D4 -> D6 crosses the zone edge: 1 D6 = 10 D5 = 50 D4; fees 10*6 for the D6 + 10 D5 * 10*5
+  assert.deepEqual(chainQuote('m_d4', 'm_d6', 1), { from: 'm_d4', to: 'm_d6', spend: 50, get: 1, zeny: 60 + 500 })
+  // equals doing it by hand
+  const a = bag({ b_d2: 60 }), b = bag({ b_d2: 60 })
+  assert.ok(convertChain(a, 'b_d2', 'b_d4', 2))
+  assert.ok(convertMat(b, 'b_d2', 'up', 10)); assert.ok(convertMat(b, 'b_d3', 'up', 2))
+  assert.deepEqual(a, b)
+  // down chain: 1 -> 3^k
+  assert.equal(chainQuote('m_d9', 'm_d6', 2)!.get, 2 * 27)
+  // max by mats and by zeny
+  assert.equal(chainMax(bag({ m_d1: 76 }), 'm_d1', 'm_d3'), 3)
+  const per = chainQuote('m_d1', 'm_d3')!.zeny
+  assert.equal(chainMax(bag({ m_d1: 76 }, per * 2 + 1), 'm_d1', 'm_d3'), 2)
+  // short changes nothing
+  const poor = bag({ m_d1: 24 })
+  assert.equal(convertChain(poor, 'm_d1', 'm_d3'), null)
+  assert.deepEqual(poor, bag({ m_d1: 24 }))
+  // no loop: up any distance then back down never gains
+  for (let n = 1; n < 14; n++) for (let m = n + 1; m <= 14; m++) {
+    const up = chainQuote(`m_d${n}`, `m_d${m}`)!, down = chainQuote(`m_d${m}`, `m_d${n}`)!
+    assert.ok(down.get < up.spend, `D${n}<->D${m}`)
+  }
+})

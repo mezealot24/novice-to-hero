@@ -6,12 +6,12 @@ import { CARDFORGE_ITEMS } from '../../data/cardforge'
 import { fodderMin, FODDER } from '../../data/refine'
 import { DUNGEONS } from '../../data/game-data'
 import { MAT_RULES, MATS, matById, type Mat } from '../../data/materials'
-import { convertMat, convertMax, convertQuote, convertTarget, type ConvertDir } from '../../data/mat-convert'
+import { chainMax, chainQuote, convertChain, convertTarget, convertTargets } from '../../data/mat-convert'
 import { gradeOf, isBroken, refineOf, SLOTS, type Item } from '../../data/meta'
 import { TAINT, TAINT_MAT } from '../../data/taint'
 import { addFodder, forgetForge, isWorn, persist, save } from '../../save'
 import { sfx } from '../../sfx'
-import { button, confirm, panel, tabs, toast, txt, UI } from '../../ui'
+import { button, confirm, panel, shrinkFit, tabs, toast, txt, UI } from '../../ui'
 import type { ViewHost } from './RecipeView'
 
 const dgName = (id: string) => DUNGEONS.find((d) => d.id === id)?.name ?? id
@@ -34,6 +34,9 @@ export class StashView {
   private group: Group = 'mats'
   private page = 0
   private sel?: string
+  private convTo?: string // ⏩ chosen target material (reset when the selection changes)
+  private convN = 1
+  private convFor?: string
   private tabBtns: Phaser.GameObjects.GameObject[] = []
   private init = false
   constructor(private scene: Phaser.Scene, private host: ViewHost) {}
@@ -107,30 +110,42 @@ export class StashView {
     if (this.group === 'mats') this.convertButtons(root, e.id, s)
   }
 
-  /** ⬆⬇ convert to the next / previous dungeon's material (data/mat-convert.ts): x1 and x10 per direction. */
+  /** ⬆⬇ convert to any other dungeon's material of the same kind (data/mat-convert.ts chainQuote = the one-step trades in a row):
+   *  ◀ ▶ picks the target dungeon, − + MAX the amount (Q 2026-12-10: "แลกข้าม tier ได้สะดวก เลือก max ได้"). */
   private convertButtons(root: Phaser.GameObjects.Container, id: string, s: ReturnType<typeof save>) {
     const sc = this.scene
-    const rows = (['up', 'down'] as ConvertDir[]).filter((d) => convertTarget(id, d))
-    if (!rows.length) return
-    root.add(txt(sc, 702, 400, '⬆⬇ แปลงวัตถุดิบ (ทีละดัน)', 12, UI.sub, true))
-    rows.forEach((dir, r) => {
-      const q = convertQuote(id, dir, 1)!, to = matById(q.to)!, max = convertMax(s, id, dir), y = 440 + r * 46
-      const lab = dir === 'up' ? `⬆ ${q.spend}→1 ${to.icon}` : `⬇ 1→${q.get} ${to.icon}`
-      root.add(txt(sc, 702, y - 18, `${to.name}${q.zeny ? ` · ${q.zeny}z/ชิ้น` : ''}`, 11, UI.sub).setWordWrapWidth(232))
-      root.add(button(sc, 760, y + 10, 116, 32, lab, () => this.doConvert(id, dir, 1), { size: 13, fill: dir === 'up' ? 0x2f7d4f : 0x5a5f8a, color: UI.text }).setEnabled(max >= 1))
-      const n = Math.min(10, max)
-      root.add(button(sc, 878, y + 10, 116, 32, `x${n >= 2 ? n : 10}`, () => {
-        const qq = convertQuote(id, dir, n)!
-        confirm(sc, `แปลง x${n}?`, `ใช้ ${matById(id)!.icon} ${qq.spend} → ได้ ${to.icon} ${to.name} ${qq.get}${qq.zeny ? `\nค่าหลอม ${qq.zeny}z` : ''}\n(แปลงกลับจะได้คืนไม่เท่าเดิมนะคะ)`, 'แปลงเลย', () => this.doConvert(id, dir, n))
-      }, { size: 13, fill: dir === 'up' ? 0x2f7d4f : 0x5a5f8a, color: UI.text }).setEnabled(n >= 2))
-    })
+    const targets = convertTargets(id)
+    if (!targets.length) return
+    if (this.convFor !== id || !this.convTo || !targets.includes(this.convTo)) { this.convFor = id; this.convTo = convertTarget(id, 'up') ?? convertTarget(id, 'down')!; this.convN = 1 }
+    const to = this.convTo, toMat = matById(to)!, ti = targets.indexOf(to)
+    const up = Number(to.slice(3)) > Number(id.slice(3))
+    const max = chainMax(s, id, to)
+    this.convN = Math.max(1, Math.min(this.convN, Math.max(1, max)))
+    const n = this.convN, q = chainQuote(id, to, n)!, one = chainQuote(id, to, 1)!
+    const fill = up ? 0x2f7d4f : 0x5a5f8a
+    const pick = (i: number) => { this.convTo = targets[(i + targets.length) % targets.length]; this.convN = 1; this.rebuild() }
+    const setN = (v: number) => { this.convN = v; this.rebuild() }
+    root.add(txt(sc, 702, 384, `⬆⬇ แปลงวัตถุดิบ · ${up ? `${one.spend}→1` : `1→${one.get}`}`, 12, UI.sub, true))
+    root.add(button(sc, 720, 420, 36, 28, '◀', () => pick(ti - 1), { size: 13 }))
+    root.add(shrinkFit(txt(sc, 817, 420, `${up ? '⬆' : '⬇'} ${toMat.icon} ${toMat.name}`, 12, UI.text, true).setOrigin(0.5), 26, 9, 150))
+    root.add(button(sc, 914, 420, 36, 28, '▶', () => pick(ti + 1), { size: 13 }))
+    root.add(button(sc, 722, 458, 40, 28, '−', () => setN(n - 1), { size: 15 }).setEnabled(n > 1))
+    root.add(txt(sc, 772, 458, `${up ? 'ได้' : 'ใช้'} ${n}`, 13, UI.gold, true).setOrigin(0.5))
+    root.add(button(sc, 822, 458, 40, 28, '+', () => setN(n + 1), { size: 15 }).setEnabled(n < max))
+    root.add(button(sc, 893, 458, 86, 28, `MAX${max ? ` ${max}` : ''}`, () => setN(max), { size: 12, fill: 0x3b4e82, color: UI.gold }).setEnabled(max > 1 && n !== max))
+    root.add(txt(sc, 702, 478, `ใช้ ${matById(id)!.icon} ${q.spend} → ได้ ${toMat.icon} ${q.get}${q.zeny ? ` · ค่าหลอม ${q.zeny}z` : ' · ฟรี'}`, 11.5, max >= 1 ? UI.text : UI.red).setWordWrapWidth(232))
+    root.add(button(sc, 817, 532, 230, 34, max >= 1 ? 'แปลงเลย' : 'วัตถุดิบ/zeny ไม่พอ', () => {
+      if (n === 1 && Math.abs(Number(to.slice(3)) - Number(id.slice(3))) === 1) { this.doConvert(id, to, 1); return }
+      confirm(sc, `แปลง ${toMat.name}?`, `ใช้ ${matById(id)!.icon} ${q.spend} → ได้ ${toMat.icon} ${toMat.name} ${q.get}${q.zeny ? `\nค่าหลอม ${q.zeny}z` : ''}\n(แปลงกลับจะได้คืนไม่เท่าเดิมนะคะ)`, 'แปลงเลย', () => this.doConvert(id, to, n))
+    }, { size: 14, fill, color: UI.text }).setEnabled(max >= 1))
   }
 
-  private doConvert(id: string, dir: ConvertDir, times: number) {
-    const q = convertMat(save(), id, dir, times)
+  private doConvert(id: string, to: string, times: number) {
+    const q = convertChain(save(), id, to, times)
     if (!q) { toast(this.scene, 'วัตถุดิบหรือ zeny ไม่พอค่ะ', UI.red); return }
     persist(); sfx.coin(); this.host.wallet()
-    toast(this.scene, `${dir === 'up' ? '⬆' : '⬇'} ได้ ${matById(q.to)!.icon} ${matById(q.to)!.name} +${q.get}`)
+    toast(this.scene, `${Number(to.slice(3)) > Number(id.slice(3)) ? '⬆' : '⬇'} ได้ ${matById(q.to)!.icon} ${matById(q.to)!.name} +${q.get}`)
+    this.convN = 1
     this.rebuild()
   }
 
