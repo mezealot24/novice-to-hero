@@ -1,5 +1,6 @@
 // ===== Party battle engine (docs/design/party-mode-v1.md §4.2, Concept B). Pure TS: no Phaser, seeded RNG. =====
-// N heroes vs N monsters on one turn gauge. Roles come from mechanics, not stats: threat decides who monsters hit,
+// N heroes vs N monsters in rounds (Q 2026-12-10, TS Online / Cross Gate style): the player gives every hero a command,
+// then everyone acts once in speed order (AGI), monsters included. Roles come from mechanics, not stats: threat decides who monsters hit,
 // the tank taunts and shrugs hits off, the healer heals / shields, Thief / Mage break a boss's charged attack,
 // and the boss's charged attack hits the whole party. Reuses the solo game's formulas (hitChance, afterDef, hit base)
 // and monster data (statMonster), never BattleScene.
@@ -33,7 +34,6 @@ interface Base {
   hp: number
   shield: number
   speed: number
-  gauge: number
   dead: boolean
   turns: number
 }
@@ -63,7 +63,7 @@ export interface Mon extends Base {
 }
 export type Fighter = Hero | Mon
 
-export type EvKind = 'ready' | 'hit' | 'miss' | 'heal' | 'shield' | 'taunt' | 'charge' | 'slam' | 'break' | 'down' | 'summon' | 'phase' | 'skill'
+export type EvKind = 'hit' | 'miss' | 'heal' | 'shield' | 'taunt' | 'charge' | 'slam' | 'break' | 'down' | 'summon' | 'phase' | 'skill'
 export interface Ev {
   k: EvKind
   src: number
@@ -77,13 +77,11 @@ export interface Battle {
   heroes: Hero[]
   mons: Mon[]
   rng: Rng
-  tick: number
+  round: number // rounds played
   turnLimit: number // party rounds (one round = one base-speed hero turn)
   result?: 'win' | 'lose' | 'timeout'
   nextUid: number
   xp: number // EXP of the monsters killed so far
-  manual: boolean // the player picks each hero's command (Q 2026-12-10: FF / TS Online style)
-  waitFor: number // hero uid whose command the battle waits for, 0 = none
 }
 
 const heroSpeed = (st: Stats) => BATTLE.heroSpeed * (Math.max(0.6, st.aspd) / PLAYER.aspd)
@@ -95,35 +93,32 @@ export function makeHero(member: PartyMember, uid: number): Hero {
     side: 'hero', uid, member, kit: kitOf(member), st,
     name: member.name, icon: `${RACES[member.race].icon}${JOBS[member.job].icon}`,
     maxHp: Math.round(st.maxHp), hp: Math.round(st.maxHp), shield: 0,
-    speed: heroSpeed(st), gauge: 0, dead: false, turns: 0,
+    speed: heroSpeed(st), dead: false, turns: 0,
     skillIn: kitOf(member).skill.every, shieldIn: 1, dmgMul: 1, defending: false,
   }
 }
 
 /** One monster at a level, scaled for a party (PARTY.monHp / monDmg). */
-export function makeMon(kind: MonsterKind, lv: number, uid: number, rng: Rng): Mon {
+export function makeMon(kind: MonsterKind, lv: number, uid: number): Mon {
   const def = statMonster(MONSTERS[kind], lv)
   const hp = Math.max(1, Math.round(def.hp * (def.ai === 'boss' ? PARTY.bossHp : PARTY.monHp)))
   return {
     side: 'mon', uid, kind, def, name: def.name, icon: def.tex,
-    maxHp: hp, hp, shield: 0, speed: def.speed ?? BATTLE.monSpeed[kind] ?? 10, gauge: Math.floor(rng() * PARTY.monStartGauge), dead: false, turns: 0,
+    maxHp: hp, hp, shield: 0, speed: def.speed ?? BATTLE.monSpeed[kind] ?? 10, dead: false, turns: 0,
     boss: def.ai === 'boss', charging: false, chargeIn: def.chargeEvery ?? BATTLE.slamEvery,
     threat: new Map(), tauntBy: 0, tauntTurns: 0, phase: 0, dmgMul: PARTY.monDmg, summoned: false,
   }
 }
 
-export function newBattle(heroes: Hero[], spawn: [MonsterKind, number][], lv: number, o: { turnLimit?: number; boss?: boolean; rng: Rng; extra?: number; monDmg?: number; manual?: boolean }): Battle {
-  const b: Battle = { heroes, mons: [], rng: o.rng, tick: 0, turnLimit: o.turnLimit ?? (o.boss ? BATTLE.bossTurnLimit : BATTLE.turnLimit), nextUid: 100, xp: 0, manual: !!o.manual, waitFor: 0 }
+export function newBattle(heroes: Hero[], spawn: [MonsterKind, number][], lv: number, o: { turnLimit?: number; boss?: boolean; rng: Rng; extra?: number; monDmg?: number }): Battle {
+  const b: Battle = { heroes, mons: [], rng: o.rng, round: 0, turnLimit: o.turnLimit ?? (o.boss ? BATTLE.bossTurnLimit : BATTLE.turnLimit), nextUid: 100, xp: 0 }
   const list = spawn.flatMap(([k, n]) => Array.from({ length: n }, () => k))
   if (!o.boss && list.length) for (let i = 0; i < (o.extra ?? PARTY.extraPerWave); i++) list.push(list[0])
-  for (const k of list) { const m = makeMon(k, lv, b.nextUid++, b.rng); m.dmgMul *= o.monDmg ?? 1; b.mons.push(m) }
-  for (const h of heroes) h.gauge = Math.floor(b.rng() * PARTY.heroStartGauge)
+  for (const k of list) { const m = makeMon(k, lv, b.nextUid++); m.dmgMul *= o.monDmg ?? 1; b.mons.push(m) }
   return b
 }
 
 export const alive = <T extends Fighter>(xs: T[]) => xs.filter((x) => !x.dead)
-/** Party rounds used so far (one round = one base-speed hero turn). */
-export const roundOf = (b: Battle) => Math.floor((b.tick * BATTLE.heroSpeed) / 100)
 
 // ---------- damage ----------
 function crit(b: Battle, st: Stats) { return b.rng() < Math.max(0, st.crit) }
@@ -207,7 +202,7 @@ function enterPhases(b: Battle, m: Mon, ev: Ev[]) {
 
 function summon(b: Battle, m: Mon, kind: MonsterKind, n: number, ev: Ev[]) {
   for (let i = 0; i < n; i++) {
-    const s = makeMon(kind, m.def.lv ?? 1, b.nextUid++, b.rng)
+    const s = makeMon(kind, m.def.lv ?? 1, b.nextUid++)
     s.summoned = true
     b.mons.push(s)
   }
@@ -382,43 +377,44 @@ function heroTurnStart(h: Hero) {
 function settle(b: Battle) {
   if (!alive(b.mons).length) b.result = 'win'
   else if (!alive(b.heroes).length) b.result = 'lose'
-  else if (roundOf(b) >= b.turnLimit) b.result = 'timeout'
+
 }
 
-/** Advance to the next action and play it. Returns what happened (empty once the fight is over). */
-export function step(b: Battle): Ev[] {
-  if (b.result || b.waitFor) return []
-  const all: Fighter[] = [...alive(b.heroes), ...alive(b.mons)]
-  // fill gauges until someone reaches 100 (fewest ticks), ties: heroes first, then by uid
-  let need = Infinity
-  for (const f of all) need = Math.min(need, Math.max(0, Math.ceil((100 - f.gauge) / f.speed)))
-  b.tick += need
-  for (const f of all) f.gauge += f.speed * need
-  const actor = all.filter((f) => f.gauge >= 100).sort((a, c) => c.gauge - a.gauge || (a.side === c.side ? a.uid - c.uid : a.side === 'hero' ? -1 : 1))[0]
-  actor.gauge -= 100
-  const ev: Ev[] = []
-  if (actor.side === 'hero') {
-    heroTurnStart(actor)
-    if (b.manual) { b.waitFor = actor.uid; return [{ k: 'ready', src: actor.uid, text: `ตาของ ${actor.name}` }] }
-    doCmd(b, actor, autoCmd(b, actor), ev)
-  } else monTurn(b, actor, ev)
-  settle(b)
-  return ev
+/** Who acts this round, fastest first (speed x a little random jitter so equal speeds don't lock into one order). */
+export function turnOrder(b: Battle): Fighter[] {
+  return [...alive(b.heroes), ...alive(b.mons)]
+    .map((f) => ({ f, k: f.speed * (1 + b.rng() * PARTY.speedJitter) }))
+    .sort((a, c) => c.k - a.k)
+    .map((x) => x.f)
 }
 
-/** Manual battles: play the command of the hero the battle waits for. */
-export function command(b: Battle, c: Cmd): Ev[] {
-  const h = heroById(b, b.waitFor)
-  b.waitFor = 0
-  if (!h || b.result) return []
-  const ev: Ev[] = []
-  doCmd(b, h, canUse(h, c.act) ? c : autoCmd(b, h), ev)
-  settle(b)
-  return ev
+/** One step of a round: who acts and what happened (the scene animates these one by one). */
+export interface Action { who: number; ev: Ev[] }
+
+/** Play one round: every living fighter acts once in speed order. Heroes use their command from `cmds`
+ *  (or the AI when it has none / it can't be used any more); monsters use their own script.
+ *  Monsters that are summoned mid-round wait for the next round. */
+export function playRound(b: Battle, cmds: ReadonlyMap<number, Cmd> = new Map()): Action[] {
+  if (b.result) return []
+  const out: Action[] = []
+  for (const f of turnOrder(b)) {
+    if (f.dead || b.result) continue
+    const ev: Ev[] = []
+    if (f.side === 'hero') {
+      heroTurnStart(f)
+      const c = cmds.get(f.uid)
+      doCmd(b, f, c && canUse(f, c.act) ? c : autoCmd(b, f), ev)
+    } else monTurn(b, f, ev)
+    out.push({ who: f.uid, ev })
+    settle(b)
+  }
+  b.round++
+  if (!b.result && b.round >= b.turnLimit) b.result = 'timeout'
+  return out
 }
 
-export function runToEnd(b: Battle, maxSteps = 5000): Battle {
-  for (let i = 0; i < maxSteps && !b.result; i++) { step(b); if (b.waitFor) { const h = heroById(b, b.waitFor)!; command(b, autoCmd(b, h)) } }
+export function runToEnd(b: Battle, maxRounds = 500): Battle {
+  for (let i = 0; i < maxRounds && !b.result; i++) playRound(b)
   if (!b.result) b.result = 'timeout'
   return b
 }

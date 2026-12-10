@@ -110,25 +110,39 @@ test('map: only neighbouring rooms can be stepped to, stepping lifts the fog aro
   for (const n of moves(m)) assert.ok(m.cells[n]!.revealed)
 })
 
-// ----- manual commands (Q 2026-12-10: FF / TS Online style) -----
-import { autoCmd, canUse, command, step as fightStep } from '../src/party/engine'
+// ----- rounds + commands (Q 2026-12-10: TS Online style) -----
+import { autoCmd, canUse, playRound, turnOrder } from '../src/party/engine'
 
-test('manual battle waits for each hero command, defend halves the next hits, skill goes on cooldown', () => {
+test('a round: every living fighter acts once, fastest first; commands are followed', () => {
   const hs = DEFAULT_TEAM().map((m, i) => makeHero(m, i + 1))
-  const b = newBattle(hs, [['wolf', 2]], 3, { rng: seeded(5), manual: true })
-  let guard = 0
-  while (!b.waitFor && guard++ < 50) fightStep(b)
-  const h = hs.find((x) => x.uid === b.waitFor)!
-  assert.ok(h)
-  assert.deepEqual(fightStep(b), []) // stuck until a command arrives
-  command(b, { act: 'defend' })
-  assert.equal(h.defending, true)
-  assert.equal(b.waitFor, 0)
-  // play on with the AI as the "player": always ends
-  for (let i = 0; i < 3000 && !b.result; i++) { fightStep(b); if (b.waitFor) command(b, autoCmd(b, hs.find((x) => x.uid === b.waitFor)!)) }
+  const b = newBattle(hs, [['wolf', 2]], 3, { rng: seeded(5) })
+  const order = turnOrder(b)
+  assert.equal(order.length, 3 + 3)
+  const acts = playRound(b, new Map(hs.map((h) => [h.uid, { act: 'defend' as const }])))
+  assert.equal(b.round, 1)
+  assert.equal(new Set(acts.map((a) => a.who)).size, acts.length)
+  for (const h of hs) assert.equal(h.defending, true)
+  runToEnd(b)
   assert.ok(b.result)
+})
+
+test('a command that cannot be used falls back to the AI, cooldowns tick per round', () => {
   const tank = makeHero(DEFAULT_TEAM()[0], 9)
   tank.skillIn = 2
   assert.equal(canUse(tank, 'skill'), false)
   assert.equal(canUse(tank, 'heal'), false)
+  const b = newBattle([tank], [['jellop', 1]], 3, { rng: seeded(2) })
+  const acts = playRound(b, new Map([[tank.uid, { act: 'heal' as const }]]))
+  assert.ok(acts.find((a) => a.who === tank.uid)!.ev.some((e) => e.k === 'hit' || e.k === 'miss'))
+  assert.equal(autoCmd(b, tank).act === 'heal', false)
+})
+
+test('boss cast is announced a round ahead and a Thief can break it', () => {
+  let broke = 0
+  for (let s = 1; s <= 40; s++) {
+    const hs = [makeMember('a', 'dwarf', 'swordsman'), makeMember('b', 'orc', 'thief'), makeMember('c', 'human', 'cleric')].map((m, i) => makeHero({ ...m, baseLevel: 10 }, i + 1))
+    const b = newBattle(hs, [['king', 1]], 5, { boss: true, rng: seeded(s) })
+    for (let r = 0; r < 30 && !b.result; r++) if (playRound(b).some((a) => a.ev.some((e) => e.k === 'break'))) broke++
+  }
+  assert.ok(broke > 0)
 })

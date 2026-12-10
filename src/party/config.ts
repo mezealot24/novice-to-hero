@@ -77,9 +77,8 @@ export const PARTY = {
   defendCut: 0.5,
   /** monster summon skills stop at this many monsters on the field */
   maxMons: 6,
-  /** random start gauge (0..x) so a wave never acts in lockstep */
-  monStartGauge: 40,
-  heroStartGauge: 30,
+  /** turn order: speed x (1 + random 0..this) */
+  speedJitter: 0.15,
   /** M0 dungeons, unlocked in order (D3+ needs gear: party M1) */
   dungeons: ['d1', 'd2'] as string[],
 }
