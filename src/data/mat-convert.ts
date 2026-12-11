@@ -68,3 +68,52 @@ export function convertMat(s: Bag, id: string, dir: ConvertDir, times = 1): Conv
   addMat(s as never, q.to, q.get)
   return q
 }
+
+// ---------- ⏩ multi-step (Q 2026-12-10 solo forge feedback: "แลกข้าม tier ได้สะดวก เลือก max ได้") ----------
+// Pick any target dungeon of the same kind (common / boss); the trade is the exact chain of one-step trades, so the rates, fees
+// and the no-loop rule above stay the same. `times` = pieces made going up, pieces spent going down (as convertQuote).
+
+/** Every material this one can be traded into: same kind, any other dungeon D1-D14 (dungeon order). */
+export function convertTargets(id: string): string[] {
+  const p = parse(id)
+  if (!p || !matById(id)) return []
+  const out: string[] = []
+  for (let n = CONVERT.minDg; n <= CONVERT.maxDg; n++) {
+    const to = `${p.boss ? 'b' : 'm'}_d${n}`
+    if (n !== p.n && matById(to)) out.push(to)
+  }
+  return out
+}
+
+/** What `times` chained trades from `id` to `to` cost and give (= doing every one-step trade in a row). Null = not allowed. */
+export function chainQuote(id: string, to: string, times = 1): ConvertQuote | null {
+  const a = parse(id), b = parse(to)
+  if (!a || !b || a.boss !== b.boss || a.n === b.n || !matById(id) || !matById(to) || !Number.isInteger(times) || times < 1) return null
+  if (b.n < CONVERT.minDg || b.n > CONVERT.maxDg || a.n < CONVERT.minDg || a.n > CONVERT.maxDg) return null
+  if (b.n < a.n) return { from: id, to, spend: times, get: times * CONVERT.down ** (a.n - b.n), zeny: 0 }
+  let need = times, zeny = 0
+  for (let k = b.n - 1; k >= a.n; k--) {
+    zeny += need * (a.boss ? CONVERT.feeBoss : CONVERT.feeCommon) * (k + 1)
+    need *= upRate(k)
+  }
+  return { from: id, to, spend: need, get: times, zeny }
+}
+
+/** Most chained trades the bag can pay for in one go (0 = none). */
+export function chainMax(s: Bag, id: string, to: string): number {
+  const q = chainQuote(id, to, 1)
+  if (!q) return 0
+  const byMats = Math.floor((s.mats?.[id] ?? 0) / q.spend)
+  return q.zeny ? Math.min(byMats, Math.floor(s.zeny / q.zeny)) : byMats
+}
+
+/** Chained trade: pay the mats + every step's fee, add the target. Null (nothing changes) when not allowed or short. */
+export function convertChain(s: Bag, id: string, to: string, times = 1): ConvertQuote | null {
+  const q = chainQuote(id, to, times)
+  if (!q || (s.mats?.[id] ?? 0) < q.spend || s.zeny < q.zeny) return null
+  s.zeny -= q.zeny
+  s.mats![id] -= q.spend
+  if (s.mats![id] <= 0) delete s.mats![id]
+  addMat(s as never, q.to, q.get)
+  return q
+}

@@ -13,7 +13,7 @@ import { describeItemEffects, itemConversionsOf, itemEffectsOf, type SaveExt } f
 import { matById } from '../../data/materials'
 import { canWearAs, forgeTag, gradeOf, isBroken, isTainted, itemById, ITEMS, itemStatLine, itemUnlocked, refineOf, REQ_TEXT, SLOTS, wearText, wornItems, type Item } from '../../data/meta'
 import { salvage, salvageable, salvagePreview, type SalvageWhy } from '../../data/salvage'
-import { setBonuses, type ItemSet } from '../../data/sets'
+import { setBonuses, setSourceIds, type ItemSet } from '../../data/sets'
 import { canPay, cardsOffOnEquip, equip, isWorn, pay, persist, save } from '../../save'
 import { cardsOffText, cardsOffToast } from '../card-guard'
 import { sfx } from '../../sfx'
@@ -333,7 +333,8 @@ export class RecipeView {
 
     if (shown && itemSet) {
       const members = itemSet.memberIds ?? []
-      const ownedCount = members.filter((id) => s.owned.includes(id)).length
+      const inCombined = new Set(COMBINE_ITEMS.filter((x) => s.owned.includes(x.id)).flatMap((x) => setSourceIds(x)))
+      const ownedCount = members.filter((id) => s.owned.includes(id) || inCombined.has(id)).length
       const label = allSets.length > 1 ? `🧩 ดูเซ็ต (${allSets.length} เซ็ต)` : `🧩 ดูเซ็ต (${ownedCount}/${members.length})`
       root.add(button(sc, 852, 132, 168, 28, label, () => this.openSetModal(itemSet, s, allSets), { size: 11.5, fill: 0x3b4e82, color: UI.gold }))
     }
@@ -534,10 +535,13 @@ export class RecipeView {
       const item = itemById(id)
       const lx = mx + 20 + Math.floor(i / perCol) * (colW + 6), lw = colW
       const ry = ly + 28 + (i % perCol) * rowH
-      c.add(panel(sc, lx, ry, lw, ph, 0x1a1f3d, isWorn(s, id) ? 0x6fd08c : s.owned.includes(id) ? 0xf2b84b : UI.line, 8))
       if (!item) return
-      const status = isWorn(s, id) ? '✅ ใส่อยู่' : s.owned.includes(id) ? '🎒 มีแล้ว' : '🔨 ยังไม่มี'
-      const stColor = isWorn(s, id) ? UI.green : s.owned.includes(id) ? UI.gold : UI.sub
+      // 🧬 a piece eaten by an owned combined item still counts for the set through it (Q 2026-12-10)
+      const host = COMBINE_ITEMS.find((x) => s.owned.includes(x.id) && setSourceIds(x).includes(id))
+      const wornIn = isWorn(s, id) || (!!host && isWorn(s, host.id)), have = s.owned.includes(id) || !!host
+      const status = wornIn ? (host && !isWorn(s, id) ? `✅ ใส่อยู่ (🧬 ${host.name})` : '✅ ใส่อยู่') : have ? (host && !s.owned.includes(id) ? `🧬 อยู่ใน ${host.name}` : '🎒 มีแล้ว') : '🔨 ยังไม่มี'
+      const stColor = wornIn ? UI.green : have ? UI.gold : UI.sub
+      c.add(panel(sc, lx, ry, lw, ph, 0x1a1f3d, wornIn ? 0x6fd08c : have ? 0xf2b84b : UI.line, 8))
       const open = () => { close(); this.sel = id; this.rebuild() }
       if (cols > 1) {
         // compact two-column row: tap the row to jump to its recipe (uniques are boss drops, no recipe)

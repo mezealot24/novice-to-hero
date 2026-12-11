@@ -6,7 +6,7 @@ import { ASPECT_LIST, ASPECTS, aspectModOf, type AspectId, type SaveExt } from '
 import { matById } from '../../data/materials'
 import { canWearAs, EMPTY_ITEM, itemById, forged, gradeOf, isBroken, isTainted, itemStatLine, ITEMS, linesOf, refineOf, SLOTS, splitStatLine, statEntries, type Item, type StatEntry } from '../../data/meta'
 import { canAffordAuto, costGap, fodderToBuy, gradeCheck, lineText, refineCheck, refineCost, taintCheck, totalZeny, type ForgeCost, type TaintResult } from '../../data/refine'
-import { ITEM_SETS, setById, type ItemSet } from '../../data/sets'
+import { ITEM_SETS, setById, setsCountedBy, type ItemSet } from '../../data/sets'
 import type { Stats } from '../../data/stats'
 import { curseById } from '../../data/taint'
 import { isWorn, replaceSlot, type SaveData } from '../../save'
@@ -196,13 +196,15 @@ export function wornRival(s: SaveData, it: Item): Item | null {
   return ITEMS.find((x) => x.id === id) ?? null
 }
 
-/** Find the set definition an item belongs to (via explicit setId or memberIds lookup). */
+/** Find the set definition an item belongs to (via explicit setId or memberIds lookup; a 🧬 combined item: its pieces' first set). */
 export function itemSetOf(it: Item): ItemSet | undefined {
-  return it.setId ? setById(it.setId) : ITEM_SETS.find((st) => st.memberIds?.includes(it.id))
+  if (it.setId) return setById(it.setId)
+  return ITEM_SETS.find((st) => st.memberIds?.includes(it.id)) ?? setsCountedBy(it)[0]?.set
 }
-/** Every set the item counts for (Q 2026-11-19: a shared early piece can be in its own set AND a class set). Primary first. */
+/** Every set the item counts for (Q 2026-11-19: a shared early piece can be in its own set AND a class set; Q 2026-12-10: a
+ *  combined item keeps its pieces' sets). Primary first. */
 export function itemSetsOf(it: Item): ItemSet[] {
-  const out = ITEM_SETS.filter((st) => st.id === it.setId || !!st.memberIds?.includes(it.id))
+  const out = setsCountedBy(it).map((x) => x.set)
   const p = itemSetOf(it)
   return p ? [p, ...out.filter((x) => x !== p)] : out
 }

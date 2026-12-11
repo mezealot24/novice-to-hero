@@ -3,6 +3,8 @@ import type { Stats } from './stats'
 import type { Item } from './meta/item-types'
 import type { ItemEffectSpec, StatConvert } from './item-effects'
 import { MAGE_ZONE_SETS } from './mage-zone-sets'
+import { COMBINE_ITEMS } from './combine-items'
+import { AWAKENED_CRAFT_ITEMS } from './awakened-craft'
 
 export interface SetBonusTier {
   pieces: number
@@ -82,9 +84,9 @@ export const ITEM_SETS: readonly ItemSet[] = [
     id: 'night_prowler',
     name: 'ชุดนักย่องราตรี (Night Prowler)',
     icon: '🌒',
-    desc: 'เซ็ตโจรโซน D1-D5 · ผสมของหลายดัน + หมวกเมือกใส + ยูนีค คริตีปกติไหลเข้าคริสกิล · ชิ้น D5 มีทั้งของโร้กและมาเฟีย',
+    desc: 'เซ็ตโจรโซน D1-D5 · ผสมของหลายดัน + มีดสนิม/มีดเงาจันทร์ + หมวกเมือกใส + ยูนีค คริตีปกติไหลเข้าคริสกิล · ชิ้น D5 มีทั้งของโร้กและมาเฟีย',
     // A piece may count for more than one set (Q 2026-11-19): c_jellhood is also Jelly Thorn; uniques are the chase pieces.
-    memberIds: ['c_np_wrap', 'c_np_vest', 'c_np_charm', 'c_jellhood', 'u_glasscrown', 'u_bloodfang', 'u_ghostcloak', 'c_shadowdaggers', 'c_blackledger', 'c_rg_hood', 'c_rg_ring', 'c_mb_fedora', 'c_mb_watch'],
+    memberIds: ['c_np_wrap', 'c_np_vest', 'c_np_charm', 'c_rustfang', 'c_moondirk', 'c_jellhood', 'u_glasscrown', 'u_bloodfang', 'u_ghostcloak', 'c_shadowdaggers', 'c_blackledger', 'c_rg_hood', 'c_rg_ring', 'c_mb_fedora', 'c_mb_watch'],
     tiers: [
       { pieces: 2, label: '2 ชิ้น: คริ +4%, คริสกิล +3%', mod: { crit: 0.04, skillCrit: 0.03 } },
       {
@@ -95,6 +97,8 @@ export const ITEM_SETS: readonly ItemSet[] = [
       { pieces: 4, label: '4 ชิ้น: ดาเมจคริ +15%, คอมโบ +6%', mod: { critMul: 0.15, combo: 0.06 } },
     ],
   },
+  // Q 2026-12-10 (solo forge feedback "too strict per class"): every class D1-D5 zone set reaches 4 crafted pieces by D3
+  // (tests/zone-set-pace.test.ts). Lich Seal got the Jelly coat (it had no armor), Night Prowler the D3 Thief daggers, Wildstalker the Moon fur.
   // Q 2026-11-19: a D1-D5 zone set for every class. Shared all-class pieces (Jelly Thorn, card-forge, uniques) count for
   // their own set AND a class set, so early pieces mix across classes; D5 2nd-job pieces join their class set too.
   {
@@ -135,8 +139,8 @@ export const ITEM_SETS: readonly ItemSet[] = [
     id: 'lich_seal',
     name: 'ชุดผนึกลิช (Lich Seal)',
     icon: '🔮',
-    desc: 'เซ็ตนักเวทโซน D1-D5 · หมวกเมือกใส + คทา/ลูกแก้วตราผนึก + ของลิช + ยูนีค · ชิ้น D5 มีทั้งของวิซาร์ดและเซจ',
-    memberIds: ['c_jellhood', 'c_sealstaff', 'c_sealorb', 'c_ls_circlet', 'c_lichring', 'cf_lichveil', 'cf_emberring', 'u_soulstaff', 'c_archonstaff', 'c_elementalgrimoire', 'c_wz_hat', 'c_wz_crystal', 'c_sg_cap', 'c_sg_charm'],
+    desc: 'เซ็ตนักเวทโซน D1-D5 · หมวก/เสื้อคลุมเมือกใส + คทา/ลูกแก้วตราผนึก + ของลิช + ยูนีค · ชิ้น D5 มีทั้งของวิซาร์ดและเซจ',
+    memberIds: ['c_jellhood', 'c_jellcoat', 'c_sealstaff', 'c_sealorb', 'c_ls_circlet', 'c_lichring', 'cf_lichveil', 'cf_emberring', 'u_soulstaff', 'c_archonstaff', 'c_elementalgrimoire', 'c_wz_hat', 'c_wz_crystal', 'c_sg_cap', 'c_sg_charm'],
     tiers: [
       { pieces: 2, label: '2 ชิ้น: M.ATK +10, Max Mana +15', mod: { matk: 10, maxRes: 15 } },
       {
@@ -152,8 +156,8 @@ export const ITEM_SETS: readonly ItemSet[] = [
     id: 'wildstalker',
     name: 'ชุดพรานพงไพร (Wildstalker)',
     icon: '🦌',
-    desc: 'เซ็ตนักธนูโซน D1-D5 · แหวนเมือกใส + กระบอกธนูเงาจันทร์ + ธนูตราผนึก + ยูนีค · ชิ้น D5 มีทั้งของบีสต์มาสเตอร์และอินโนเวเตอร์',
-    memberIds: ['c_jellring', 'c_moonquiver', 'c_sealbow', 'c_ws_vest', 'u_ghostcloak', 'u_hawkeye', 'c_beastlordbow', 'c_clockworkcrossbow', 'c_bm_feather', 'c_bm_tooth', 'c_in_goggles', 'c_in_gear'],
+    desc: 'เซ็ตนักธนูโซน D1-D5 · แหวนเมือกใส + เสื้อขน/กระบอกธนูเงาจันทร์ + ธนูตราผนึก + ยูนีค · ชิ้น D5 มีทั้งของบีสต์มาสเตอร์และอินโนเวเตอร์',
+    memberIds: ['c_jellring', 'c_moonfur', 'c_moonquiver', 'c_sealbow', 'c_ws_vest', 'u_ghostcloak', 'u_hawkeye', 'c_beastlordbow', 'c_clockworkcrossbow', 'c_bm_feather', 'c_bm_tooth', 'c_in_goggles', 'c_in_gear'],
     tiers: [
       { pieces: 2, label: '2 ชิ้น: Hit +8, คริ +4%', mod: { hit: 8, crit: 0.04 } },
       {
@@ -426,8 +430,31 @@ const SETS_BY_ID = new Map(ITEM_SETS.map((s) => [s.id, s]))
 
 export const setById = (id: string): ItemSet | undefined => SETS_BY_ID.get(id)
 
-function itemBelongsToSet(it: Item, set: ItemSet): boolean {
-  return it.setId === set.id || (!!set.memberIds && set.memberIds.includes(it.id))
+// 🧬 Combined items keep the sets of the pieces they ate (Q 2026-12-10, solo forge feedback): a cb_ item counts as each of its
+// source pieces (a Mythic follows its tier-2 piece down too). Pieces count once per set by id, so re-forging an eaten piece and
+// wearing it next to the combined item does not count twice. Both lookups below are type-only importers (no import cycle).
+const SET_ID_OF = new Map<string, string>([...AWAKENED_CRAFT_ITEMS, ...COMBINE_ITEMS].filter((x) => x.setId).map((x) => [x.id, x.setId!]))
+const COMBINE_FROM = new Map(COMBINE_ITEMS.map((x) => [x.id, x.combine!.from]))
+
+/** The ids an item counts as for sets: itself, or (combined) every source piece, recursively. */
+export function setSourceIds(it: Pick<Item, 'id' | 'combine'>): string[] {
+  const from = it.combine?.from ?? COMBINE_FROM.get(it.id)
+  if (!from) return [it.id]
+  return from.flatMap((id) => setSourceIds({ id, combine: undefined }))
+}
+
+const idInSet = (id: string, set: ItemSet, ownSetId?: string) =>
+  (ownSetId ?? SET_ID_OF.get(id)) === set.id || (!!set.memberIds && set.memberIds.includes(id))
+
+/** Every set an item counts for, with how many pieces it counts as there (a combined item can count 2 in one set). */
+export function setsCountedBy(it: Item): { set: ItemSet; pieces: number }[] {
+  const ids = setSourceIds(it)
+  const out: { set: ItemSet; pieces: number }[] = []
+  for (const set of ITEM_SETS) {
+    const n = ids.length === 1 ? (idInSet(it.id, set, it.setId) ? 1 : 0) : ids.filter((id) => idInSet(id, set)).length
+    if (n) out.push({ set, pieces: n })
+  }
+  return out
 }
 
 export function setBonuses(worn: readonly Item[]): SetBonusSummary {
@@ -446,8 +473,13 @@ export function setBonuses(worn: readonly Item[]): SetBonusSummary {
   const conversions: StatConvert[] = []
 
   for (const set of ITEM_SETS) {
-    let count = 0
-    for (const it of uniqueWorn) if (itemBelongsToSet(it, set)) count++
+    const counted = new Set<string>()
+    for (const it of uniqueWorn) {
+      const ids = setSourceIds(it)
+      if (ids.length === 1) { if (idInSet(it.id, set, it.setId)) counted.add(it.id) }
+      else for (const id of ids) if (idInSet(id, set)) counted.add(id)
+    }
+    const count = counted.size
     if (count === 0) continue
 
     const sortedTiers = [...set.tiers].sort((a, b) => a.pieces - b.pieces)
