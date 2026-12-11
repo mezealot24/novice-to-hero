@@ -41,6 +41,8 @@ export class TitleScene extends Phaser.Scene {
     } else {
       button(this, W / 2, by + 20, 320, 64, 'เริ่มเกม', () => go(this, 'create'), { size: 24 })
     }
+    // 👥 party mode (src/party/): its own save, never touches the hero above
+    button(this, 150, by + 20, 220, 50, '👥 โหมดปาร์ตี้ (ทดลอง)', () => go(this, 'party'), { size: 16, fill: 0x3a6b4a, color: UI.text })
     if (!hasSave()) txt(this, W / 2, by + 74, cloudEnabled ? 'เกมจะบันทึกอัตโนมัติบน cloud' : 'เกมจะบันทึกอัตโนมัติในเครื่องนี้', 15, UI.sub).setOrigin(0.5)
 
     if (PREVIEW) { // playtest link only: start as a ready-made Lv 20 hero
