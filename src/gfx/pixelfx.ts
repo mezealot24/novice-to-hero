@@ -87,6 +87,9 @@ import * as frostBomb from './fx/mage/frost-bomb'
 import * as elementalFusion from './fx/mage/elemental-fusion'
 import * as eventHorizon from './fx/mage/event-horizon'
 import * as reactionBurst from './fx/mage/reaction-burst'
+import * as elementSigil from './fx/mage/element-sigil'
+import * as primerMark from './fx/mage/primer-mark'
+import * as elementWard from './fx/mage/element-ward'
 import {
   ARCANE_VIOLET,
   HEX_PLUM,
@@ -238,6 +241,25 @@ export const DEFS = {
   eventHorizon: { mod: eventHorizon },
   profReaction: { mod: reactionBurst, opts: { kind: 'reaction' } },
   profConvergence: { mod: reactionBurst, opts: { kind: 'convergence' } },
+  // Mage Skill 2 Primers: cast sigil at the staff, mark ring under a primed monster, pop when it triggers
+  sigilFire: { mod: elementSigil, opts: { glyph: 'fire', palette: CINDER_FIRE } },
+  sigilVolt: { mod: elementSigil, opts: { glyph: 'volt', palette: ORB_VOLT } },
+  sigilFrost: { mod: elementSigil, opts: { glyph: 'frost', palette: FROST_CRYSTAL } },
+  primerEmber: { mod: primerMark, until: 0.75, opts: { kind: 'ember', palette: CINDER_FIRE } },
+  primerVolt: { mod: primerMark, until: 0.75, opts: { kind: 'volt', palette: ORB_VOLT } },
+  primerFrost: { mod: primerMark, until: 0.75, opts: { kind: 'frost', palette: FROST_CRYSTAL } },
+  primerPopEmber: { mod: primerMark, until: 0.4, opts: { kind: 'ember', mode: 'pop', palette: CINDER_FIRE } },
+  primerPopVolt: { mod: primerMark, until: 0.4, opts: { kind: 'volt', mode: 'pop', palette: ORB_VOLT } },
+  primerPopFrost: { mod: primerMark, until: 0.4, opts: { kind: 'frost', mode: 'pop', palette: FROST_CRYSTAL } },
+  // Mage elemental wards (passives ⚡ Static Mirage / 🔥 Molten Mantle / ❄️ Glacial Aegis), origin = hero feet
+  wardStatic: { mod: elementWard, until: 0.75, opts: { kind: 'static', palette: ORB_VOLT } },
+  wardMolten: { mod: elementWard, until: 0.75, opts: { kind: 'molten', palette: CINDER_FIRE } },
+  wardGlacial: { mod: elementWard, until: 0.75, opts: { kind: 'glacial', palette: FROST_CRYSTAL } },
+  wardFlareStatic: { mod: elementWard, until: 0.4, opts: { kind: 'static', mode: 'flare', palette: ORB_VOLT } },
+  wardFlareMolten: { mod: elementWard, until: 0.4, opts: { kind: 'molten', mode: 'flare', palette: CINDER_FIRE } },
+  wardFlareGlacial: { mod: elementWard, until: 0.4, opts: { kind: 'glacial', mode: 'flare', palette: FROST_CRYSTAL } },
+  wardGlacialRaise: { mod: elementWard, until: 0.45, opts: { kind: 'glacial', mode: 'raise', palette: FROST_CRYSTAL } },
+  wardGlacialShatter: { mod: elementWard, until: 0.5, opts: { kind: 'glacial', mode: 'shatter', palette: FROST_CRYSTAL } },
   // Loot: a kill goes up in a poof and coins bounce out. Cut once they settle (~1.25 s); the battle then flies
   // them to the zeny counter. One bake per coin count (the count is an option, not a palette).
   coinDrop3: { mod: coinDrop, until: COIN_DROP_UNTIL, opts: { coins: 3 } },
@@ -410,6 +432,23 @@ export const MAGE_PFX: PfxId[] = [
   'eventHorizon',
   'profReaction',
   'profConvergence',
+  'sigilFire',
+  'sigilVolt',
+  'sigilFrost',
+  'primerEmber',
+  'primerVolt',
+  'primerFrost',
+  'primerPopEmber',
+  'primerPopVolt',
+  'primerPopFrost',
+  'wardStatic',
+  'wardMolten',
+  'wardGlacial',
+  'wardFlareStatic',
+  'wardFlareMolten',
+  'wardFlareGlacial',
+  'wardGlacialRaise',
+  'wardGlacialShatter',
 ]
 
 /** Palette-swapped Mage VFX variants preloaded alongside MAGE_PFX. */
