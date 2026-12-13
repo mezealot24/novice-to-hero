@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { countsForHitPerk, countsForTurnHud, hitProcsDue, settleHitCharge, type HitCtx } from '../src/battle/hit-count'
 import { PERKS_V2, PROC_RULES } from '../src/data/perks'
 
-const hit: HitCtx = { dot: false, allyHitting: false, procDepth: 0, maidenSplit: false }
+const hit: HitCtx = { dot: false, maidenSplit: false }
 
 /** Mini model of the scene: each landed hit charges, the flush fires what is due. */
 function sim(hitsPerFlush: number[], every: number, canFire: (flush: number) => boolean = () => true) {
@@ -51,14 +51,24 @@ test('case 3: a hit soaked by a shield still counts (HUD + perk) - the scene cal
   assert.equal(countsForHitPerk(hit), true)
 })
 
-test('no feedback loops / double counts', () => {
-  assert.equal(countsForHitPerk({ ...hit, procDepth: 1 }), false, 'lightning perk hits do not charge the lightning perk')
-  assert.equal(countsForTurnHud({ ...hit, procDepth: 1 }, true), true, 'but they still show on the HUD')
-  assert.equal(countsForHitPerk({ ...hit, dot: true }), false)
-  assert.equal(countsForHitPerk({ ...hit, allyHitting: true }), false)
+test('Q 2026-12-14: every hit counts except DoT (parry is never noted by the scene)', () => {
+  assert.equal(countsForHitPerk(hit), true, 'perk / ally / shield hits all count')
+  assert.equal(countsForHitPerk({ ...hit, dot: true }), false, 'DoT')
+  assert.equal(countsForTurnHud({ ...hit, dot: true }, true), false, 'DoT')
   assert.equal(countsForHitPerk({ ...hit, maidenSplit: true }), false, 'Maiden share of a boss hit is not a 2nd hit')
   assert.equal(countsForTurnHud({ ...hit, maidenSplit: true }, true), false)
   assert.equal(countsForTurnHud(hit, false), false, 'HUD counts the hero turn only')
+})
+
+test('perk hits feeding perks stay bounded: a zap per proc decays, never runs away', () => {
+  // ฟ้าตามฮิต Lv2 (every 3): each zap = 1 hit that lands in the next flush
+  let charge = 0, pending = 9, total = 0
+  for (let f = 0; f < 20; f++) {
+    charge += pending
+    const due = hitProcsDue(charge, 3, PROC_RULES.hitFireCap)
+    total += due; charge = settleHitCharge(charge, due, 3); pending = due
+  }
+  assert.ok(total <= 6, `procs ${total}`)
 })
 
 test('every "hits" perk has an every value for both levels', () => {

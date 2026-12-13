@@ -5860,9 +5860,9 @@ export class BattleScene extends Phaser.Scene {
     await this.tween({ targets: this.heroSpr, x: HERO_X, duration: 200 })
   }
 
-  /** One landed hit on one monster (also when a shield soaked it all or parry / immortal blocked it): HUD Hits/Turn + every-N-hits perk charge. See battle/hit-count.ts. */
+  /** One landed hit on one monster (also when a shield soaked it all; parry / immortal blocks don't count): HUD Hits/Turn + every-N-hits perk charge. See battle/hit-count.ts. */
   private noteHit(dmgShown: number, dot: boolean) {
-    const c = { dot, allyHitting: this.allyHitting, procDepth: this.procDepth, maidenSplit: this.maidenSplit }
+    const c = { dot, maidenSplit: this.maidenSplit } // Q 2026-12-14: every hit counts (shield, perk, ally) except DoT / parry
     if (countsForTurnHud(c, this.inHeroTurn)) {
       this.turnHitsCur++
       this.turnDmgCur += Math.max(0, dmgShown)
@@ -5909,7 +5909,6 @@ export class BattleScene extends Phaser.Scene {
     }
     if ((m.parry || m.espadaArmed) && dmg > 0) { // duelist: Riposte stance / Grandado Espada mark turn = immortal
       this.floatText(m.spr.x, m.spr.y - m.spr.displayHeight - 6, m.parry ? 'ปัด!' : 'อมตะ!', '#c9e0ff')
-      this.noteHit(0, dot) // blocked, but the hit landed (combo / every-N-hits perks keep counting)
       if (m.parry && !dot && !pure && this.hp > 0) this.riposteHit(m, dmg)
       return
     }

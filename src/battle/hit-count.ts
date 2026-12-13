@@ -4,16 +4,13 @@
  *  - the HUD Hits/Turn counter (every direct hit in the hero turn, perk hits included)
  *  - the "every N hits" perk charge (ฟ้าตามฮิต, ลูกไฟ, หนามตามฮิต, ฮิตฟื้นกาย)
  *
- *  A hit = one direct hit on one monster. A volley that hits 3 monsters is 3 hits; a hit fully soaked by a shield,
- *  or blocked by parry / immortal, still landed and counts. DoT ticks, reflected damage, allies and the perk effects
- *  themselves never feed the perk charge (a lightning perk would otherwise feed itself). */
+ *  Q 2026-12-14: count every hit, no exceptions (shield-soaked hits, perk hits like zaps / fireballs, allies all count).
+ *  Only DoT ticks (incl. reflected damage) and hits blocked by parry / immortal don't count.
+ *  A volley that hits 3 monsters is 3 hits. Perk hits feed the next flush (never the one that fired them), and
+ *  PROC_RULES.hitFireCap bounds each flush, so a lightning perk can't chain itself forever. */
 
 export interface HitCtx {
   dot: boolean
-  /** allies / summons hitting (their hits are not the hero's) */
-  allyHitting: boolean
-  /** >0 while a perk card effect runs (its zaps / fireballs must not charge the perks again) */
-  procDepth: number
   /** the Maiden share of a boss hit: the boss part already counts that hit once */
   maidenSplit: boolean
 }
@@ -25,7 +22,7 @@ export function countsForTurnHud(c: HitCtx, inHeroTurn: boolean): boolean {
 
 /** Does this landed hit charge the "every N hits" perks? */
 export function countsForHitPerk(c: HitCtx): boolean {
-  return !c.dot && !c.maidenSplit && !c.allyHitting && c.procDepth === 0
+  return !c.dot && !c.maidenSplit
 }
 
 /** Procs due after adding `hits` to a perk's charge (capped per flush so one huge volley can't chain-fire forever). */
