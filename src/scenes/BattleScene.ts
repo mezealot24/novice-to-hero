@@ -49,6 +49,7 @@ import { PACKS } from '../data/dungeons'
 import { DUNGEON_DAYS, echoPay } from '../data/dungeon-days'
 import { buildRun, MODES, payTowerSkip, recordTowerCheckpoint, riftFloorLoot, towerFloorLoot, towerSkipGems, type ModeArgs, type RunConfig, type RunRoom } from '../data/modes'
 import { button, fullscreenButton, go, toast, type Btn } from '../ui'
+import { countsForHitPerk, countsForTurnHud, hitProcsDue, settleHitCharge } from '../battle/hit-count'
 import { chipGrid, comboBannerSpec, floatLane, hazardHudBadge, HUD_THEME, stagePill, statusChips, turnHitsHudText, turnQueueSpeedText, type StatusChip } from '../battle/hud-layout'
 import { fitWidth, openPauseMenu, type PauseExtra } from '../battle/pause-menu'
 import { derivedRows, estimateHitsPerTurn } from '../data/stat-rows'
@@ -184,7 +185,7 @@ export class BattleScene extends Phaser.Scene {
   private rigSpec: HeroRigSpec = heroRigSpec({ job: 'novice' })
   private get heroSpr(): Phaser.GameObjects.Container { return this.heroRig.root }
   private perks: { def: PerkDef; lv: number }[] = [] // พร v2 cards this run (lv 2 = "+")
-  private hits = 0
+  private hits = 0 // basic swings this run (VFX variation)
   // run
   private mons: Mon[] = []
   private room = 0
@@ -458,7 +459,7 @@ export class BattleScene extends Phaser.Scene {
     this.rigSpec = heroRigSpec(s)
     this.heroRig.setAppearance(this.rigSpec, heroCostumeTint(s.costume))
     this.heroRig.resetPose(HERO_X, GROUND)
-    this.perks = []; this.hits = 0; this.procHits = {}; this.pk = newPerkStats(); this.masteries = []; this.src = 'other'; this.immortal = null; this.eggN = 0; this.eggDef = 0
+    this.perks = []; this.hits = 0; this.hitPending = 0; this.hitCharge = {}; this.maidenSplit = false; this.procHits = {}; this.pk = newPerkStats(); this.masteries = []; this.src = 'other'; this.immortal = null; this.eggN = 0; this.eggDef = 0
     this.level = 1; this.xp = 0; this.zeny = 0; this.kills = 0; this.runXp = 0; this.runGems = 0; this.runCards = []; this.runMats = {}; this.runUniques = []; this.runDupeMats = {}; this.pendingLevels = 0
     this.cardLuck = 1 + Math.min(PER_POINT.luk.dropCap, PER_POINT.luk.dropPct * totalBase(s).luk)
     this.settled = false; this.over = false; this.smashQueued = false; this.clearBookings()
@@ -1089,8 +1090,9 @@ export class BattleScene extends Phaser.Scene {
       if (hm.triggerAt > 0 && this.monkGrit >= hm.triggerAt) await this.releaseHaymaker()
     }
     if (this.alive().length && this.hp > 0) await this.heroAct()
+    await this.flushHitProcs() // skill / ult / counter hits charge the every-N-hits cards too
     if (this.allies.length) await this.alliesOnTurn() // boar charge / robot turret
-    if (this.st.j2Sweep > 0 && ++this.sweepTurn % KIT2.knight.tree.sweepEvery === 0 && this.alive().length && this.hp > 0) await this.spearSweep() // v84 Knight ทวนวน
+    if (this.st.j2Sweep > 0 && ++this.sweepTurn % KIT2.knight.tree.sweepEvery === 0 && this.alive().length && this.hp > 0) { await this.spearSweep(); await this.flushHitProcs() } // v84 Knight ทวนวน
     if (this.wardTurns > 0) this.wardTurns-- // v84 Priest ม่านพร
     for (const a of reviveAllies(this.allies)) { // 🐗 back up from down: full HP + charge (+ bm_b4 revive shield)
       this.floatText(HERO_X + 70, GROUND - 120, `${a.def.icon} ฟื้นแล้ว!`, '#9fe08a'); this.syncAlly(a)
@@ -1143,6 +1145,7 @@ export class BattleScene extends Phaser.Scene {
       while (this.spearAcc >= 1) { this.spearAcc--; this.spears++ }
     }
     await this.fireSpears() // พร v2: ✨ cards give every job light spears
+    await this.flushHitProcs() // Q 2026-12-14: a light-spear volley (+ splash) counts every monster it hits
     for (const m of [...this.alive()]) { // PoE Passive Death Mark: tick hero turns, pop pure B6 echo on expiry
       if (m.dead || this.hp <= 0) continue
       if ((m.deathMark ?? 0) > 0) {
@@ -4602,8 +4605,8 @@ export class BattleScene extends Phaser.Scene {
     }
     if (this.demonOn && !f.dead) this.addPoison(f, IMMORTAL_RULES.demonPoison) // 🌈 เงาปีศาจ
     this.src = prevSrc
-    this.hits++
-    if (this.alive().length && await this.procs('hits') > 0) await this.wait(100) // พร v2: every-N-hits cards
+    this.hits++ // swing counter: VFX / sfx variation only (perk charge = landed hits, noteHit)
+    if (await this.flushHitProcs() > 0) await this.wait(100) // พร v2: every-N-hits cards
   }
 
   /** Skill 2: buffs tick down, then it casts by itself (free extra action) when ready, paid for and useful. */
@@ -5857,6 +5860,19 @@ export class BattleScene extends Phaser.Scene {
     await this.tween({ targets: this.heroSpr, x: HERO_X, duration: 200 })
   }
 
+  /** One landed hit on one monster (also when a shield soaked it all or parry / immortal blocked it): HUD Hits/Turn + every-N-hits perk charge. See battle/hit-count.ts. */
+  private noteHit(dmgShown: number, dot: boolean) {
+    const c = { dot, allyHitting: this.allyHitting, procDepth: this.procDepth, maidenSplit: this.maidenSplit }
+    if (countsForTurnHud(c, this.inHeroTurn)) {
+      this.turnHitsCur++
+      this.turnDmgCur += Math.max(0, dmgShown)
+      this.turnHitsTotal++
+      this.turnHitsPeak = Math.max(this.turnHitsPeak, this.turnHitsCur)
+      this.popTurnCombo(this.turnHitsCur, this.turnDmgCur)
+    }
+    if (countsForHitPerk(c)) this.hitPending++
+  }
+
   /** dot = damage over time / reflected damage: no executioner bonus and never reflected back. skipB5 = poison tick already applied PA to flat portion only. pure = B6 echo (skips B1-B5 amps and monster shield). */
   private damageMon(m: Mon, dmg: number, crit: boolean, color?: string, dot = false, skipB5 = false, pure = false) {
     if (m.dead) return
@@ -5887,12 +5903,13 @@ export class BattleScene extends Phaser.Scene {
     }
     if (this.maidenLinked(m) && dmg > 0) { // Q 2026-11-21: no immortality · BATTLE.maiden.share of the hit goes to the Maiden instead
       const { toMaiden, toBoss } = maidenSplit(dmg, BATTLE.maiden.share)
-      if (toMaiden > 0) this.damageMon(m.maiden!, toMaiden, crit, '#e0a8ff', true, false, true) // already amplified here: pure, never reflected
+      if (toMaiden > 0) { this.maidenSplit = true; try { this.damageMon(m.maiden!, toMaiden, crit, '#e0a8ff', true, false, true) } finally { this.maidenSplit = false } } // already amplified here: pure, never reflected · not a 2nd hit
       dmg = toBoss
-      if (dmg <= 0) return
+      if (dmg <= 0) { this.noteHit(toMaiden, dot); return }
     }
     if ((m.parry || m.espadaArmed) && dmg > 0) { // duelist: Riposte stance / Grandado Espada mark turn = immortal
       this.floatText(m.spr.x, m.spr.y - m.spr.displayHeight - 6, m.parry ? 'ปัด!' : 'อมตะ!', '#c9e0ff')
+      this.noteHit(0, dot) // blocked, but the hit landed (combo / every-N-hits perks keep counting)
       if (m.parry && !dot && !pure && this.hp > 0) this.riposteHit(m, dmg)
       return
     }
@@ -5905,7 +5922,7 @@ export class BattleScene extends Phaser.Scene {
         m.shield = soak.remShield; dmg = soak.remDmg
         this.floatText(m.spr.x + 30, m.spr.y - m.spr.displayHeight - 20, `🛡️-${Math.round(soak.absorbed)}`, '#9fe3ff')
         if (m.shield <= 0) { m.shield = 0; this.dotIcon(m) }
-        if (dmg <= 0) return
+        if (dmg <= 0) { this.noteHit(soak.absorbed, dot); return } // fully soaked by the shield: still a landed hit
       }
     }
     const hp0 = m.hp
@@ -5945,13 +5962,7 @@ export class BattleScene extends Phaser.Scene {
         }
       }
     }
-    if (!dot && dmg > 0 && this.inHeroTurn) {
-      this.turnHitsCur++
-      this.turnDmgCur += dmg
-      this.turnHitsTotal++
-      this.turnHitsPeak = Math.max(this.turnHitsPeak, this.turnHitsCur)
-      this.popTurnCombo(this.turnHitsCur, this.turnDmgCur)
-    }
+    if (dmg > 0) this.noteHit(dmg, dot)
     if (this.ignorePainTurns > 0 && !dot) this.ignorePainDmg += dmg
     this.damageNumber(m.spr.x, m.spr.y - m.spr.displayHeight, dmg, crit, color)
     if (this.comboSum.on && !dot) { const e = this.comboSum.per.get(m) ?? { dmg: 0, hits: 0, x: 0, y: 0 }; e.dmg += dmg; e.hits++; e.x = m.spr.x; e.y = m.spr.y - m.spr.displayHeight; this.comboSum.per.set(m, e) }
@@ -6891,6 +6902,41 @@ export class BattleScene extends Phaser.Scene {
   testPerk?: string[]
   /** Bot / debug: how many times each card's trigger fired this run. */
   procHits: Record<string, number> = {}
+  /** Landed hits not yet added to the every-N-hits perk charges (noteHit -> flushHitProcs). */
+  private hitPending = 0
+  /** Per perk id: hits charged toward its next proc (kept across fights in a run, like the old swing counter). */
+  private hitCharge: Record<string, number> = {}
+  private maidenSplit = false
+
+  /** Every-N-hits cards: add the pending landed hits to each card's charge and fire what is due.
+   *  Called after each swing, the hero action (skills / ult), light spears and Knight ทวนวน. A proc that cannot fire
+   *  (no monster left, Mage short of Mana) stays pending for the next hit instead of being lost. */
+  private async flushHitProcs(): Promise<number> {
+    const add = this.hitPending
+    this.hitPending = 0
+    const owned = this.perks.filter((o) => o.def.proc && (o.lv >= 2 && o.def.proc.on2 ? o.def.proc.on2 : o.def.proc.on) === 'hits')
+    if (!owned.length) return 0
+    for (const o of owned) this.hitCharge[o.def.id] = (this.hitCharge[o.def.id] ?? 0) + add
+    if (this.hp <= 0 || this.procDepth > 1 || this.over) return 0
+    let fired = 0
+    this.procDepth++
+    try {
+      for (const o of owned) {
+        const p = o.def.proc!, i = Math.min(o.lv, 2) - 1, every = p.every?.[i] ?? 0
+        const charge = this.hitCharge[o.def.id] ?? 0
+        const due = hitProcsDue(charge, every, PROC_RULES.hitFireCap)
+        let done = 0
+        for (let k = 0; k < due; k++) {
+          if (!this.alive().length || this.hp <= 0) break
+          if (p.chance && Math.random() >= p.chance[i]) { done++; continue }
+          if (!(await this.runFx(o.def, p, i))) break
+          done++; fired++; this.procHits[o.def.id] = (this.procHits[o.def.id] ?? 0) + 1
+        }
+        this.hitCharge[o.def.id] = settleHitCharge(charge, done, every)
+      }
+    } finally { this.procDepth-- }
+    return fired
+  }
   /** Bot / debug: card ids with level, e.g. "stm_roar+ grd_open". */
   perkList() { return this.perks.map((o) => `${o.def.id}${o.lv >= 2 && o.def.max === 2 ? '+' : o.lv > 1 ? `x${o.lv}` : ''}`).join(' ') }
 
@@ -6992,7 +7038,7 @@ export class BattleScene extends Phaser.Scene {
         const i = Math.min(o.lv, 2) - 1
         if ((o.lv >= 2 && p.on2 ? p.on2 : p.on) !== on) continue
         if (on === 'every2' && this.fightTurns % 2) continue
-        if (on === 'hits' && (!p.every || this.hits % p.every[i] !== 0)) continue
+        if (on === 'hits') continue // fired by flushHitProcs() from the landed-hit charge
         if (p.chance && Math.random() >= p.chance[i]) continue
         if (await this.runFx(o.def, p, i, target)) { fired++; this.procHits[o.def.id] = (this.procHits[o.def.id] ?? 0) + 1 }
       }
