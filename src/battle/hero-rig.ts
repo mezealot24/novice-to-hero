@@ -1,6 +1,17 @@
 import Phaser from 'phaser'
 import type { HeroRigSpec } from '../gfx/hero-visual'
 
+/** A held pose as offsets from rest: weapon x/y/angle, body x/angle/scale (body pivots at its feet, so sy < 1 = crouch). */
+export interface RigPose {
+  wx: number
+  wy: number
+  wAngle: number
+  bx: number
+  bAngle: number
+  sx: number
+  sy: number
+}
+
 interface LayerPose {
   img: Phaser.GameObjects.Image
   ox: number
@@ -403,6 +414,38 @@ export class HeroRig {
         onComplete: hasWeapon ? undefined : () => this.playIdle(),
       }),
     )
+  }
+
+  /** Double Slash wind-up (ง้าง): ease into `pose` over `ms` and hold it there until playCut(). Non-blocking. */
+  playCock(pose: RigPose, ms: number) {
+    if (this.ko) return
+    this.stopTweens(this.idleTweens)
+    this.stopTweens(this.actionTweens)
+    this.tweenPose(pose, ms, 'Quad.easeOut')
+  }
+
+  /** Double Slash cut (ฟัน): snap to `pose` in `ms`; `last` eases back to the rest stance afterwards. Non-blocking. */
+  playCut(pose: RigPose, ms: number, last: boolean) {
+    if (this.ko) return
+    this.stopTweens(this.idleTweens)
+    this.stopTweens(this.actionTweens)
+    this.tweenPose(pose, ms, 'Quad.easeIn', last ? () => {
+      if (this.ko || !this.root.active) return
+      this.tweenPose({ wx: 0, wy: 0, wAngle: 0, bx: 0, bAngle: 0, sx: 1, sy: 1 }, 170, 'Back.easeOut', () => this.playIdle())
+    } : undefined)
+  }
+
+  /** Tween weapon + body to a pose given as offsets from the rest stance. */
+  private tweenPose(p: RigPose, ms: number, ease: string, onComplete?: () => void) {
+    const s = this.spec
+    if (this.weapon) {
+      this.actionTweens.push(this.scene.tweens.add({
+        targets: this.weapon, x: s.weaponOffset.x + p.wx, y: s.weaponOffset.y + p.wy, angle: s.weaponRestAngle + p.wAngle, duration: ms, ease,
+      }))
+    }
+    this.actionTweens.push(this.scene.tweens.add({
+      targets: this.body, x: s.bodyOffset.x + p.bx, angle: p.bAngle, scaleX: p.sx, scaleY: p.sy, duration: ms, ease, onComplete,
+    }))
   }
 
   /** Quick squash on shield/body when Auto Guard or Parry intercepts a hit. */

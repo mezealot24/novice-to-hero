@@ -50,6 +50,7 @@ import * as beastRoar from './fx/beast/beast-roar'
 import * as stampede from './fx/beast/stampede'
 // Thief line (Thief · Rogue · Mobster)
 import * as daggerCross from './fx/thief/dagger-cross'
+import * as daggerArc from './fx/thief/dagger-arc'
 import * as shadowSlash from './fx/thief/shadow-slash'
 import * as venomStab from './fx/thief/venom-stab'
 import * as smokeBomb from './fx/thief/smoke-bomb'
@@ -197,6 +198,7 @@ export const DEFS = {
   stampede: { mod: stampede },
   // Thief line
   daggerCross: { mod: daggerCross },
+  daggerArc: { mod: daggerArc },
   shadowSlash: { mod: shadowSlash },
   venomStab: { mod: venomStab },
   smokeBomb: { mod: smokeBomb },
@@ -457,6 +459,8 @@ export const MOB_LILAC = ['#0d0818', '#24163e', '#47306e', '#7454a8', '#a888dc',
 export const THIEF_PFX: PfxPreloadEntry[] = [
   'daggerCross',
   { id: 'daggerCross', palette: MOB_LILAC },
+  'daggerArc',
+  { id: 'daggerArc', palette: MOB_LILAC },
   'shadowSlash',
   { id: 'shadowSlash', palette: ROGUE_GOLD },
   'venomStab',

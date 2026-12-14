@@ -47,6 +47,8 @@ export const HERO_VISUAL_KEYS = [
   'wpn_sword',
   'wpn_lance',
   'wpn_halberd',
+  'body_thief',
+  'wpn_dagger',
   'shd_buckler',
   'shd_kite',
   'aura_gold',
@@ -121,19 +123,21 @@ export function heroRigSpec(s: HeroVisualInput): HeroRigSpec {
   }
 
   const tex = JOBS[job].tex
+  const isThief = job === 'thief' // Double Slash: the dagger is its own layer so it can be drawn back (ง้าง) before each cut
   const isRanger = job === 'archer' && job3 === 'ranger'
   const isProfessor = job === 'mage' && job3 === 'professor' // 🎓 MVP: violet aura + afterimage (own costume = later)
   const awake4 = job3 ? AWAKEN4_AURA[job3] : undefined // 🥷🎩🌌🤖 MVP like the Professor: tinted aura + afterimage (own costume = later)
   return {
     compositeTex: tex,
-    bodyTex: tex,
+    bodyTex: isThief ? 'body_thief' : tex,
+    weaponTex: isThief ? 'wpn_dagger' : undefined,
     auraTex: isRanger || isProfessor || awake4 ? 'aura_gold' : undefined,
     auraTint: isRanger ? 0x9fe08a : isProfessor ? 0xc9a8ff : awake4,
     mountOffset: { x: 0, y: 0 },
     bodyOffset: { x: 0, y: 0 },
-    weaponOffset: { x: 0, y: 0 },
+    weaponOffset: isThief ? { x: 10, y: -18.5 } : { x: 0, y: 0 }, // the composite's grip (texture 34, 33.5)
     shieldOffset: { x: 0, y: 0 },
-    weaponRestAngle: 0,
+    weaponRestAngle: isThief ? 90 : 0,
     isMounted: false,
     isTwoHand,
     isKnightLine: false,
