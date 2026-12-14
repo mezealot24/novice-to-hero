@@ -194,7 +194,7 @@ export function readPath(table: TableId, path: string): number | undefined {
   return typeof node === 'number' ? node : undefined
 }
 
-/** Recompute values that are copied from tunables at module load (MON_STAT.pointsPerLv is a getter, so it needs nothing).
+/** Recompute values that are copied from tunables at module load.
  *  jobs.ts copies three Mana costs into JOBS at import, but the cast code reads JOBS: re-copy them from their source consts
  *  (SWORD_S1.mana / SWORD_MANA.ult, CLERIC_KIT.ultMana), so tuning those consts (skills `sword.*`, kit `cleric.ultMana`) takes effect.
  *  refine.ts FODDER must be rebuilt here once ITEMS becomes tunable. */

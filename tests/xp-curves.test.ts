@@ -13,8 +13,9 @@ test('account / job / run XP curves Lv 1-99 match the old formulas', () => {
   }
 })
 
-test('MON_STAT.pointsPerLv follows STAT_RULES.pointsPerLevel', () => {
+test('hero gets 5 stat points per Base Lv, monsters keep their own 3 (Q 2026-12-14)', () => {
+  assert.equal(STAT_RULES.pointsPerLevel, 5)
   assert.equal(MON_STAT.pointsPerLv, 3)
   const old = STAT_RULES.pointsPerLevel
-  try { STAT_RULES.pointsPerLevel = 5; assert.equal(MON_STAT.pointsPerLv, 5) } finally { STAT_RULES.pointsPerLevel = old }
+  try { STAT_RULES.pointsPerLevel = 7; assert.equal(MON_STAT.pointsPerLv, 3) } finally { STAT_RULES.pointsPerLevel = old }
 })

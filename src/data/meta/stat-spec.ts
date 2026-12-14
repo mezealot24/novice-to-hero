@@ -71,7 +71,7 @@ export const RESOURCES = {
 export const STAT_RULES = {
 	start: 1, // every stat starts here (before race bonus)
 	max: 999, // Uncapped/soft-cap friendly: allows players to invest freely beyond legacy 99
-	pointsPerLevel: 3,
+	pointsPerLevel: 5, // Q 2026-12-14: 5 per Base Lv (was 3); monsters keep their own MON_STAT.pointsPerLv
 	xpBase: 25,
 	xpStep: 15, // live-tunable (data/tunables.ts progression)
 	baseXpNeed: (lv: number): number =>

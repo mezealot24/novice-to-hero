@@ -39,7 +39,7 @@ export function checkSave(prev: BlobLike | null, next: BlobLike, hours: number):
   if (stats && typeof stats === 'object') {
     const sum = Object.values(stats as Record<string, unknown>).reduce<number>((a, v) => a + (num(v) || 0), 0)
     const left = num(next.statPoints) || 0
-    const earned = 7 * STAT_RULES.start + 3 + STAT_RULES.pointsPerLevel * (lv - 1)
+    const earned = 7 * STAT_RULES.start + STAT_RULES.pointsPerLevel * lv // a new save starts with one level's worth
     if (sum + left > earned + CAPS.statSlack) f.push({ rule: 'stats', detail: `spent ${sum} + left ${left} > earned ${earned}` })
   }
 
