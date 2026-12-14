@@ -217,11 +217,23 @@ export function makeTextures(scene: Phaser.Scene) {
     g.fillStyle(0xf2b84b).fillRect(18, 23, 4, 12).fillRect(15, 26, 10, 3) // cross on robe
     g.fillStyle(0x8d7244).fillRect(31, 22, 3, 14); g.fillStyle(0xd9dbe6).fillCircle(32.5, 21, 5) // mace
   })
-  make(scene, 'hero_thief', 48, 52, (g) => {
+  const drawThiefBody = (g: G) => {
     body(g, 0x4a4a5e, 0x2b2238); hair(g, 0x2b2238)
     g.fillStyle(0xd94a4a).fillRect(8, 6, 24, 5).fillTriangle(8, 6, 2, 14, 8, 11) // bandana
     g.fillStyle(0x2b2238, 0.8).fillRect(12, 18, 16, 6) // mask
+  }
+  make(scene, 'hero_thief', 48, 52, (g) => {
+    drawThiefBody(g)
     g.fillStyle(0xc9c9d6).fillTriangle(31, 24, 40, 27, 31, 30); g.fillStyle(0x6b4b2a).fillRect(28, 25, 4, 5)
+  })
+  // BattleScene rig: the same thief without the dagger + the dagger on its own layer (pointing up, grip at 0.25 / 0.84
+  // like wpn_sword) so Double Slash can draw it back over the shoulder. Rest angle 90 = the composite's forward grip.
+  make(scene, 'body_thief', 48, 52, drawThiefBody)
+  make(scene, 'wpn_dagger', 28, 18, (g) => {
+    g.fillStyle(0xc9c9d6).fillTriangle(4, 13, 10, 13, 7, 3) // blade
+    g.fillStyle(0xf0f0fa).fillTriangle(7, 13, 10, 13, 7, 4) // lit edge
+    g.fillStyle(0x8a8aa0).fillRect(3, 12.5, 8, 1.5) // guard
+    g.fillStyle(0x6b4b2a).fillRect(4.5, 14, 5, 4) // grip
   })
 
   // --- Jellop: round green slime

@@ -59,7 +59,7 @@ import { ftue, track } from '../analytics'
 import { HeroRig } from '../battle/hero-rig'
 import { fitHeroScale, heroCostumeTint, heroRigSpec, heroTex, type HeroRigSpec } from '../gfx/hero-visual'
 import { ARCHER_PFX, BEAST_PFX, BERSERKER_PFX, CLERIC_PFX, COIN_DROP_IDS, COIN_DROP_REST, COIN_PFX, KNIGHT_PFX, MAGE_PFX, MAGE_PFX_VARIANTS, POISON_GREEN, RICOCHET_LEAF, SWORD_PFX, THIEF_PFX, ZAP_YELLOW, ZAP_YELLOW_SPARKS, playPfx, preloadPfx } from '../gfx/pixelfx'
-import { THIEF_FX, backstabFx, daggerCrossFx, flyingKnife, knifeLandFx, knifeStormFx, shadowSlashFx, smokeBombFx, venomStabFx } from '../battle/thief-vfx'
+import { THIEF_FX, backstabFx, daggerArcFx, daggerCrossFx, flyingKnife, knifeLandFx, knifeStormFx, shadowSlashFx, smokeBombFx, venomStabFx } from '../battle/thief-vfx'
 import { pickChainTargets, playChainLightningFx } from '../battle/lightning-vfx'
 import { RANGER_FX, arrowImpactFx, arrowProjectile, arrowRainFx, beastRoarFx, boarGuardFx, eagleEyeFx, huntMarkOn, petHitFx, type PetKind, pierceShotFx, snareTrapFx, stampedeFx, wolfRoarPalette } from '../battle/ranger-vfx'
 import { awakenAuraFx, awakenBurstFx, blockShieldFx, brandishSweepFx, castBreakFx, ccGuardFx, chargeOpenerFx, cleanseFx, cleaveFx, comboSlashFx, crimsonWaveFx, executeMarkFx, guardianUltFx, helixSpinFx, ignorePainFx, pierceHitFx, rampageAuraFx, rampageBurstFx, sealCutFx, silenceSealFx, skill2AuraFx, spearBoomerangFx, spearWaveFx, spiralPierceFx, vengeanceBurstFx, windWaveFx } from '../battle/sword-vfx'
@@ -4330,6 +4330,30 @@ export class BattleScene extends Phaser.Scene {
     if (!this.stayIn) await this.goHome()
   }
 
+  /** Thief-line basic attack Double Slash (Q 2026-12-14): dash in, then for each cut a held wind-up (ง้าง 1.5 beats,
+   *  then 0.75) and a snap horizontal cut; cuts[i] lands on cut i's frame. A cut is skipped once the target is dead. */
+  private async doubleSlash(m: Mon, cuts: (() => void)[]) {
+    const D = THIEF_FX.doubleSlash, step = BATTLE.stepMs, tx = m.spr.x - 70, beat = step * D.beat
+    const mobster = this.j2?.id === 'mobster'
+    if (Math.abs(this.heroSpr.x - tx) >= 6) await this.tween({ targets: this.heroSpr, x: tx, duration: step * 0.35, ease: 'Quad.easeIn' })
+    for (let i = 0; i < cuts.length; i++) {
+      if (i > 0 && m.dead) break
+      const last = i === cuts.length - 1 || m.dead
+      const hold = beat * (D.windups[i] ?? D.windups[D.windups.length - 1])
+      this.heroRig.playCock(i === 0 ? D.deep : D.short, hold * 0.6)
+      await this.wait(hold)
+      this.heroRig.playCut(D.cuts[i % D.cuts.length], D.cutMs, last)
+      this.tweens.add({ targets: this.heroSpr, x: tx + D.lungePx, duration: D.cutMs, yoyo: true, ease: 'Quad.easeOut' })
+      await this.wait(D.cutMs * 0.6) // the blade reaches the target mid-sweep
+      daggerArcFx(this, m.spr.x, GROUND, i, mobster ? 'mobster' : 'thief')
+      sfx.daggerSlash(this.hits + i, mobster)
+      cuts[i]()
+      this.shake(60, 0.004)
+      await this.wait(D.afterMs)
+    }
+    if (!this.stayIn) await this.goHome()
+  }
+
   /** v58 Priest: dash in, hop, slam the mace/book down (gold ring). */
   private async maceSmash(m: Mon, fn: () => void) {
     const step = BATTLE.stepMs, tx = m.spr.x - 70, y0 = this.heroSpr.y
@@ -4515,7 +4539,10 @@ export class BattleScene extends Phaser.Scene {
       }
     }) // 📖 Sage: melee x P.ATK (+ Passive Skill 1 Mana infusion + on-impact Auto Spell & Perks)
     else if (kind === 'mage') await this.shoot(f, 0x9f7bff, () => { if (this.strike(f, MAGE_SPELL.basicMul, true, '#c9a8ff') > 0) this.gainRes(MAGE_CAST.boltMana) }) // weak free magic bolt (v78: + Mana on hit); real damage = Mana spells
-    else if (kind === 'thief') await this.lunge(f, () => { this.strike(f, 0.6); this.strike(f, 0.6); this.doubleAttack(f, 0.6); if (this.st.thS1Matk > 0 && this.st.matk > 0 && !f.dead) this.strike(f, this.st.thS1Matk * KIT.thiefVenomBasicShare * matkToPmRatio(this.st), true, '#c9a8ff'); this.contaminate(f) })
+    else if (kind === 'thief') await this.doubleSlash(f, [ // Double Slash: ง้าง > ฟัน (hit 1) > ง้าง > ฟัน (hit 2 + Double Strike / venom / Contaminate)
+      () => this.strike(f, 0.6),
+      () => { this.strike(f, 0.6); this.doubleAttack(f, 0.6); if (this.st.thS1Matk > 0 && this.st.matk > 0 && !f.dead) this.strike(f, this.st.thS1Matk * KIT.thiefVenomBasicShare * matkToPmRatio(this.st), true, '#c9a8ff'); this.contaminate(f) },
+    ])
     else if (kind === 'cleric') {
       const surge = this.firstSwing && this.st.j2ChargeFirst > 0
       if (this.st.j2Charge > 0 && this.firstSwing) chargeOpenerFx(this, HERO_X, f.spr.x, GROUND, surge)

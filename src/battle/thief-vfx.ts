@@ -27,6 +27,25 @@ export const THIEF_FX = {
   knifeHit: { scale: 0.95, speed: 1.6, depth: 9005 },
   lastHit: { scale: 2.1, speed: 1.2, depth: 9006 },
   dim: { alpha: 0.38, fadeMs: 140, depth: -50 }, // depth: over the backdrop (-70..) but under every sprite (depth = its y)
+  /** Thief-line basic attack Double Slash (Q 2026-12-14: ง้าง 1.5 > ฟัน > ง้าง 0.75 > ฟัน). beat = fraction of
+   *  BATTLE.stepMs; windups = how many beats each wind-up holds before its cut (the damage lands on the cut frame);
+   *  cutMs = the snap of each cut · afterMs = the pause after a cut so it reads · lungePx = the body step into each cut.
+   *  Poses are offsets from the rest stance (see RigPose): deep = dagger drawn back to the far shoulder + crouch,
+   *  short = a quick re-cock, cut = dagger swept forward-low, body leaning into it. arc = the horizontal slash trail. */
+  doubleSlash: {
+    beat: 0.25,
+    windups: [1.5, 0.75] as readonly number[],
+    cutMs: 70,
+    afterMs: 60,
+    lungePx: 10,
+    deep: { wx: -19, wy: -5, wAngle: -140, bx: -3, bAngle: -9, sx: 1.06, sy: 0.9 },
+    short: { wx: -12, wy: -4, wAngle: -110, bx: -2, bAngle: -6, sx: 1.04, sy: 0.94 },
+    cuts: [
+      { wx: 5, wy: 3, wAngle: 70, bx: 3, bAngle: 8, sx: 1.1, sy: 0.92 },
+      { wx: 6, wy: 1, wAngle: 85, bx: 4, bAngle: 9, sx: 1.12, sy: 0.9 },
+    ],
+    arc: { scale: 1.25, speed: 1.3, depth: 9003, dx: -28, dy: -34 },
+  },
   /** per-hit nudge so repeated hits do not stack exactly (indexed by n % length) */
   hitOffsets: [[0, 0], [-6, 5], [6, -5], [-3, -8]] as [number, number][],
 } as const
@@ -40,6 +59,14 @@ export function daggerCrossFx(scene: Phaser.Scene, x: number, y: number, n = 0, 
   const c = THIEF_FX.cross, [dx, dy] = off(n)
   const palette: Palette | undefined = tone === 'mobster' ? MOB_LILAC : undefined
   playPfx(scene, 'daggerCross', x + dx, y + dy, { scale: c.scale, speed: c.speed, depth: c.depth, flip: n % 2 === 1, palette })
+}
+
+/** Double Slash: one wide horizontal cut around the hero's waist. `n` = cut index (the 2nd sweeps back, flipped).
+ *  (x, y) = the target's foot point. Mobster cuts in lilac. */
+export function daggerArcFx(scene: Phaser.Scene, x: number, y: number, n = 0, tone: ThiefTone = 'thief') {
+  const c = THIEF_FX.doubleSlash.arc
+  const palette: Palette | undefined = tone === 'mobster' ? MOB_LILAC : undefined
+  playPfx(scene, 'daggerArc', x + c.dx, y + c.dy, { scale: c.scale, speed: c.speed, depth: c.depth, flip: n % 2 === 1, palette })
 }
 
 /** เงาพริ้ว: one shadow cut per ult hit (Thief / Rogue พายุมีด / Mobster ทวงหนี้). */
