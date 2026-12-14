@@ -81,6 +81,7 @@ export interface SaveData {
 	crossSpent?: CrossSpent; // RO Mobile style downward point spending across class tiers
 	pet?: PetId; // 🐺 Beastmaster companion (picked in town, free to change); undefined = hawk
 	web?: 1; // save migrated to the skill web (v27)
+	stat5?: 1; // Q 2026-12-14: got the retroactive +2 stat points per Base Lv when points went 3 -> 5 per level
 	webRefund?: number; // skill points refunded by that migration, shown once in town
 	stretch?: 1; // v83: webs refunded once for the node-level stretch (data/tree.ts TREE_RULES.stretch)
 	stretchRefund?: { skill: number; job2: number }; // points that migration gave back, shown once in town
@@ -161,7 +162,7 @@ export function newSave(name: string, race: RaceId): SaveData {
 		race,
 		baseLevel: 1,
 		baseXp: 0,
-		statPoints: 3,
+		statPoints: STAT_RULES.pointsPerLevel,
 		jobLevel: 1,
 		jobXp: 0,
 		skillPoints: 0,
@@ -176,6 +177,7 @@ export function newSave(name: string, race: RaceId): SaveData {
 		},
 		nov2: 1,
 		nov3: 1,
+		stat5: 1,
 		job: "novice",
 		jobSkills: { auto: 1, ult: 1 },
 		stats: { str: s, vit: s, wis: s, dex: s, int: s, luk: s, agi: s },
@@ -230,6 +232,7 @@ export function load(): SaveData | null {
 		migrateGear(s);
 		migrateNovicePool(s);
 		migrateSmashAuto(s);
+		migrateStat5(s);
 		migrateBeastmasterRework(s);
 		migrateSageRework(s);
 		migrateThiefRogueRework(s); // after migrateNodeStretch: refunds the stretched web once
@@ -540,6 +543,16 @@ export function migrateSmashAuto(s: SaveData) {
 	s.skillPoints += Math.max(0, (s.skills.smash ?? 1) - 1);
 	s.skills.smash = 1;
 	s.nov3 = 1;
+}
+
+/** Q 2026-12-14: stat points went 3 -> 5 per Base Lv. Older saves get the missing 2 per level once (start points included),
+ *  so an old Lv 40 ends up with exactly what a new Lv 40 has (5 x 40). Fixed delta, not the live value, so it never double-pays. */
+export const STAT5_DELTA = 2;
+export function migrateStat5(s: SaveData) {
+	if (s.stat5) return;
+	const lv = Number.isFinite(s.baseLevel) ? Math.max(1, Math.floor(s.baseLevel)) : 1;
+	s.statPoints = (Number.isFinite(s.statPoints) ? s.statPoints : 0) + STAT5_DELTA * lv;
+	s.stat5 = 1;
 }
 
 /** Clear every novice passive for 💎 NOVICE_RULES.resetGems (the pool refills by itself). False when short or nothing to clear. */

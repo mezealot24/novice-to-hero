@@ -120,6 +120,7 @@ export function explainHardPassive(path: string): FieldExplain {
 }
 
 const MON_STAT_MAP: Record<string, FieldExplain> = {
+  'monStat.pointsPerLv': { label: 'แต้ม Stat ต่อ Lv ของมอน D6+', effect: 'เพิ่ม = มอนทุกตัวสเตตัสสูงขึ้นตาม Lv (เดิมผูกกับฮีโร่ที่ 3)' },
   'monStat.tierPct.normal': { label: 'สัดส่วนแต้ม stat · มอนปกติ', effect: 'เพิ่ม = มอนปกติใน D6+ ได้แต้มสเตตัสต่อเลเวลมากขึ้น (0.5 = ได้ 50% ของฮีโร่)' },
   'monStat.tierPct.mini': { label: 'สัดส่วนแต้ม stat · มินิบอส', effect: 'เพิ่ม = มินิบอสใน D6+ เก่งขึ้นรอบด้าน (1.0 = ได้แต้มเท่าฮีโร่)' },
   'monStat.tierPct.boss': { label: 'สัดส่วนแต้ม stat · บอส (MVP)', effect: 'เพิ่ม = บอส D6+ มีแต้มสเตตัสสูงขึ้นมาก (1.5 = 150% ของฮีโร่)' },
@@ -171,7 +172,7 @@ export const SKILL_SCALE_MAP: Record<string, FieldExplain> = {
 }
 
 export const PROGRESSION_MAP: Record<string, FieldExplain> = {
-  'stat.pointsPerLevel': { label: 'แต้ม Stat ต่อ Base Lv (ฮีโร่ + มอน)', effect: 'เพิ่ม = ฮีโร่เก่งไวขึ้นทุกเวล + ⚠️ ส่งผลให้แต้มสเตตัสมอน D6+ (MON_STAT.pointsPerLv) พุ่งตามด้วย!' },
+  'stat.pointsPerLevel': { label: 'แต้ม Stat ต่อ Base Lv (ฮีโร่)', effect: 'เพิ่ม = ฮีโร่เก่งไวขึ้นทุกเวล (มอนแยกไปใช้ monStat.pointsPerLv แล้ว) · เซฟเก่าไม่ได้แต้มย้อนหลังอัตโนมัติ' },
   'stat.xpBase': { label: 'Account EXP ที่ต้องใช้ Lv แรก', effect: 'เพิ่ม = ผู้เล่นเลเวลอัปช่วงต้นเกมช้าลง ต้องฟาร์มมากขึ้น' },
   'stat.xpStep': { label: 'Account EXP ที่เพิ่มต่อเลเวล', effect: 'เพิ่ม = กราฟเก็บเวลช่วงกลาง–ท้ายเกมชันขึ้น (อัป Base Lv ยากขึ้น)' },
   'job.xpBase': { label: 'Job EXP ที่ต้องใช้ Lv แรก', effect: 'เพิ่ม = ปลดล็อกจุดเปลี่ยนอาชีพ (Job Lv 10) ช้าลง' },

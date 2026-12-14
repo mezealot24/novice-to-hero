@@ -26,7 +26,8 @@ test('half AGI = half bonus · no AGI = 0 · share capped (gear AGI past the poo
 })
 
 test("Q's Lv 80 Rogue (AGI 238): was x5.74 per stab, now x3.0", () => {
-  assert.ok(Math.abs(1 + thiefUltAgiBonus(237, P * 80) - 3) < 0.05)
+  // same AGI share of the pool as back on 3 points/Lv (237 of 240), so it still reads x3.0 at 5 points/Lv
+  assert.ok(Math.abs(1 + thiefUltAgiBonus(Math.round(237 * P / 3), P * 80) - 3) < 0.05)
 })
 
 const hero = (baseLevel: number | undefined, agi: number): StatsInput => ({

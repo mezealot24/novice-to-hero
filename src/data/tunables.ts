@@ -164,7 +164,7 @@ export const TABLES: Record<TableId, TableDef> = {
     id: 'monStat', label: 'Stat monsters (MON_STAT) + 😈 hell MVP HP',
     target: () => ({ monStat: MON_STAT, hell: HELL_MODE }),
     fields: [
-      // MON_STAT.pointsPerLv is a getter on STAT_RULES.pointsPerLevel: tune it in `progression`.
+      ['monStat.pointsPerLv', int(1, 20)], // own value since 2026-12-14 (hero stat.pointsPerLevel is in `progression`)
       ['monStat.tierPct.normal|mini|boss', num(0, 10)],
       ['monStat.hardAdd', num(0, 10)],
       ['monStat.levelBase.hp|atk|matk|def|hit', num(0, 1000)],

@@ -10,7 +10,7 @@
 //
 // Tuning lives in MON_STAT only.
 import { BATTLE, DUNGEONS, MONSTERS, PLAYER, RESIST_RULES, softCapDiminish, type HitFx, type MonSkill, type MonSkillKind, type MonsterDef, type MonsterKind, type Stats } from './game-data'
-import { applyBase, baseDefence, STAT_RULES, type BaseStat } from './meta'
+import { applyBase, baseDefence, type BaseStat } from './meta'
 
 export type Archetype = 'bruiser' | 'skirmisher' | 'assassin' | 'caster' | 'tank' | 'support'
 export type StatAlloc = Partial<Record<BaseStat, number>>
@@ -26,8 +26,8 @@ export const ARCHETYPES: Record<Archetype, StatAlloc> = {
 }
 
 export const MON_STAT = {
-  /** Always the hero's points per level (a getter, so a live-config patch of STAT_RULES.pointsPerLevel follows). */
-  get pointsPerLv(): number { return STAT_RULES.pointsPerLevel },
+  /** Q 2026-12-14: decoupled from the hero's STAT_RULES.pointsPerLevel (hero went 3 -> 5): monsters stay at the old 3. */
+  pointsPerLv: 3,
   tierPct: { normal: 0.5, mini: 1, boss: 1.5 } as Record<MonTier, number>,
   hardAdd: 0.5, // 🔥 hard: +50 percentage points on every tier
   /** Per monster level, on top of the stat-derived numbers: the share a hero of that level gets from gear. */
