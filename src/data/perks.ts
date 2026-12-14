@@ -33,6 +33,8 @@ export const PROC_RULES = {
   burnTurns: 3, chillTurns: 2, freezeBase: 0.1, lowHpAt: 0.3, regenTurns: 3, spearShield: 0.03,
   /** Delay between staggered lightning perk strikes (ms). */
   zapDelayMs: 400,
+  /** "every N hits" perks: most procs one perk fires per flush (one swing / skill / spear volley). Surplus hits beyond one pending proc are dropped. */
+  hitFireCap: 2,
   /** Mage pays Mana for magic procs (spec default): per zap, per fire / ice effect */
   mageZap: 2, mageFire: 8, mageIce: 4,
 }
@@ -118,11 +120,11 @@ export const PERKS_V2: PerkDef[] = [
   // ---------- ⚡ storm ----------
   c('stm_roar', 'storm', '⚡', 'ฟ้าคำราม', ['ทุกเทิร์นสุ่มผ่าสายฟ้าตัวละ 1 ที (3 ครั้ง · ครั้งละ 0.3x พลังเวท · หน่วง 0.4 วิ)', 'ทุกเทิร์นสุ่มผ่าสายฟ้าตัวละ 1 ที (5 ครั้ง)'], { proc: { on: 'turn', fx: 'zap', count: [3, 5] } }),
   c('stm_open', 'storm', '🌩️', 'ฟ้าเปิดศึก', ['เริ่มทุกไฟต์ สุ่มผ่าสายฟ้าตัวละ 1 ที (4 ครั้ง · หน่วง 0.4 วิ)', 'เริ่มทุกไฟต์ สุ่มผ่าสายฟ้าตัวละ 1 ที (7 ครั้ง)'], { proc: { on: 'fightStart', fx: 'zap', count: [4, 7] } }),
-  c('stm_hits', 'storm', '⚡', 'ฟ้าตามฮิต', ['ทุก 4 ฮิต (ตีปกติ/คอมโบ) ผ่าสายฟ้า 1 ครั้ง', 'ทุก 3 ฮิต ผ่าสายฟ้า 1 ครั้ง'], { proc: { on: 'hits', fx: 'zap', every: [4, 3], count: [1, 1] } }),
+  c('stm_hits', 'storm', '⚡', 'ฟ้าตามฮิต', ['ทุก 4 ฮิตที่ตีโดน (นับทุกฮิตทุกเป้า รวมโล่/พร/ลูกน้อง · ไม่นับ DoT/ปัด) ผ่าสายฟ้า 1 ครั้ง', 'ทุก 3 ฮิต ผ่าสายฟ้า 1 ครั้ง'], { proc: { on: 'hits', fx: 'zap', every: [4, 3], count: [1, 1] } }),
   c('stm_ult', 'storm', '🌩️', 'ท่าไม้ตายเรียกฟ้า', ['ใช้{ult}แล้ว สุ่มผ่าสายฟ้าตัวละ 1 ที (3 ครั้ง · หน่วง 0.4 วิ)', 'ใช้{ult}แล้ว สุ่มผ่าสายฟ้าตัวละ 1 ที (5 ครั้ง)'], { proc: { on: 'ult', fx: 'zap', count: [3, 5] } }),
   c('stm_arm', 'storm', '🗡️', 'อาวุธอสนี', ['ตีธรรมดา 25% สุ่มผ่าสายฟ้าตัวละ 1 ที (2 ครั้ง · หน่วง 0.4 วิ)', 'ตีธรรมดา 40% สุ่มผ่าสายฟ้าตัวละ 1 ที (2 ครั้ง)'], { proc: { on: 'basic', fx: 'zap', chance: [0.25, 0.4], count: [2, 2] } }),
   // ---------- 🔥 fire ----------
-  c('fir_ball', 'fire', '🔥', 'ลูกไฟ', ['ทุกตีที่ 3 ยิงลูกไฟ 1.5x พลังเวท + ไฟลุก', 'ทุกตีที่ 2 ยิงลูกไฟ'], { proc: { on: 'hits', fx: 'fireball', every: [3, 2], pow: 1.5 } }),
+  c('fir_ball', 'fire', '🔥', 'ลูกไฟ', ['ทุก 3 ฮิตที่ตีโดน ยิงลูกไฟ 1.5x พลังเวท + ไฟลุก', 'ทุก 2 ฮิต ยิงลูกไฟ'], { proc: { on: 'hits', fx: 'fireball', every: [3, 2], pow: 1.5 } }),
   c('fir_orbit', 'fire', '☄️', 'วงไฟหมุน', ['ทุกเทิร์นยิงลูกไฟ 1 ลูก (1x พลังเวท + ไฟลุก)', 'ทุกเทิร์นยิงลูกไฟ 2 ลูก'], { proc: { on: 'turn', fx: 'fireball', count: [1, 2] } }),
   c('fir_rain', 'fire', '🌋', 'ฝนไฟ', ['เริ่มทุกไฟต์ คลื่นไฟใส่ทุกตัว + ไฟลุก 2 stack', 'เริ่มทุกไฟต์ คลื่นไฟ + ไฟลุก 3 stack'], { proc: { on: 'fightStart', fx: 'firewave', burn: [2, 3] } }),
   c('fir_armor', 'fire', '🔥', 'เกราะเพลิง', ['โดนตี 30% ยิงลูกไฟใส่ตัวที่ตี', 'โดนตี 45% ยิงลูกไฟใส่ตัวที่ตี'], { proc: { on: 'hurt', fx: 'fireball', chance: [0.3, 0.45] } }),
